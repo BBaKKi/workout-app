@@ -1,7 +1,13 @@
 /* Persistent writes and crash-safe replacement of a set of local keys. */
 (function(){
  'use strict';
- const JOURNAL='fit_transaction_v1', native=window.localStorage;
+ const JOURNAL='fit_transaction_v1';let native;
+ try{native=window.localStorage;void native.length;native.getItem(JOURNAL);}catch(error){
+  window.AppStartup?.fail('storage');
+  // Inaccessible storage is not empty storage. No in-memory substitute.
+  const unavailable=async()=>{throw error;};
+  window.storage={get:unavailable,list:unavailable,set:unavailable,delete:unavailable};return;
+ }
  // Recovery snapshots live outside the small localStorage quota. A legacy copy
  // is removed only after an IndexedDB commit AND a byte-for-byte readback.
  const archive=window.RecoveryArchive={
@@ -32,7 +38,7 @@
    box.hidden=!this.error;
    if(this.error){box.replaceChildren();const text=document.createElement('span');text.textContent=this.error+' 화면의 미저장 입력은 앱을 닫으면 사라질 수 있어요.';box.appendChild(text);
     const retry=document.createElement('button');retry.textContent=this.externalChange?'새로고침':this.quota?'공간 복구 후 저장 재시도':'저장 재시도';retry.onclick=()=>this.retry().catch(()=>{});box.appendChild(retry);
-    const backup=document.createElement('button');backup.textContent='현재 입력 파일 백업';backup.onclick=()=>this.emergencyBackup();box.appendChild(backup);const usage=document.createElement('small');usage.textContent=this.usageText();box.appendChild(usage);}
+    const backup=document.createElement('button');backup.textContent='현재 입력 파일 백업';backup.onclick=()=>this.emergencyBackup();box.appendChild(backup);const usage=document.createElement('small');try{usage.textContent=this.usageText();}catch(_){usage.textContent='저장소 사용량을 읽지 못했습니다.';}box.appendChild(usage);}
   },
   recover(){
    const raw=native.getItem(JOURNAL);if(!raw)return;
@@ -72,8 +78,8 @@
  };
  try{S.recover();S.compactSync();}catch(e){S.blocked=true;S.report(e);}
  window.storage={
-  async get(k){const v=k==='restore_backup'?await archive.get():native.getItem(k);return v===null?null:{key:k,value:v};},
-  async list(prefix=''){return {keys:Object.keys(native).filter(k=>k.startsWith(prefix))};},
+  async get(k){try{const v=k==='restore_backup'?await archive.get():native.getItem(k);return v===null?null:{key:k,value:v};}catch(e){if(k!=='restore_backup')window.AppStartup?.fail('storage');throw e;}},
+  async list(prefix=''){try{return {keys:Object.keys(native).filter(k=>k.startsWith(prefix))};}catch(e){window.AppStartup?.fail('storage');throw e;}},
   async set(k,v){v=String(v);if(S.blocked)throw new Error('복원 복구가 필요합니다.');try{if(k==='record_sync_v6')v=StorageDigest.compactLedger(v);if(k==='restore_backup')await archive.set(v);else native.setItem(k,v);S.pending.delete(k);return {key:k,value:v};}catch(e){S.pending.set(k,v);S.report(e);throw e;}},
   async delete(k){try{native.removeItem(k);return {key:k,deleted:true};}catch(e){S.report(e);throw e;}}
  };

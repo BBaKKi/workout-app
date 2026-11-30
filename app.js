@@ -85,8 +85,9 @@ const InBody={
   _log:null,
   async load(){
     if(this._log)return;
-    try{const r=await window.storage.get('inbody_log');this._log=r?JSON.parse(r.value):null;}catch(_){this._log=null;}
-    if(!this._log){this._log=[...IB_SEED];await this._save();}
+    const r=await window.storage.get('inbody_log');
+    if(r){const saved=JSON.parse(r.value);if(!Array.isArray(saved))throw new Error('Invalid saved InBody records');this._log=saved;}
+    else{this._log=[...IB_SEED];await this._save();}
   },
   async _save(){await window.storage.set('inbody_log',JSON.stringify(this._log));},
   async render(){
@@ -239,7 +240,17 @@ const InBody={
 document.addEventListener('DOMContentLoaded',async()=>{
   // [26.09-c] LibApp.render()를 시작 목록에서 뺐다 — 도감 탭 라벨(onclick)이 첫 진입 때 부른다.
   //   시작하자마자 198장을 만들 이유가 없다. 운동 탭 첫 화면이 그만큼 빨리 뜬다.
-  await InBody.load();await ExLog.init();PlanApp.init();MuscleMap.init();InBody.render();
+  if(window.AppStartup?.failed)return;
+  try{
+    await InBody.load();window.AppStartup?.check();
+    await ExLog.init();window.AppStartup?.check();
+  }catch(e){window.AppStartup?.fail('init');console.error('App startup failed',e?.name||'Error');return;}
+  // Nonessential visual panels must not block workout logging.
+  for(const start of [()=>PlanApp.init(),()=>MuscleMap.init(),()=>InBody.render()]){
+    try{await start();}catch(e){console.warn('Optional panel initialization failed',e?.name||'Error');}
+  }
+  if(window.AppStartup?.failed)return;
+  if(window.AppStartup)window.AppStartup.ready=true;
   // 홈화면 바로가기(manifest shortcuts) 진입 처리 — ?tab=p(분석) / ?action=inbody(인바디 입력)
   try{
     const q=new URLSearchParams(location.search);
