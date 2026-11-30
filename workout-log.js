@@ -33,7 +33,7 @@ const ExLog={
 
   async init(){
     this._wrapData(); // load 전에 감시 설치 — 이후 모든 data 쓰기가 캐시 무효화를 동반
-    await this.load();
+    await this.load();window.AppStartup?.check();
     await DataSync.prepareIds();
     await this.loadPlan();
     RecordModel.migrateLegacyLinks();
@@ -42,7 +42,7 @@ const ExLog={
     await this.loadLoadType();
     this.migrateEw();          // 인바디 로드를 기다리므로 await하지 않는다 (첫 화면 지연 방지)
     await this.loadMemo();
-    await this.loadRestCfg();
+    await this.loadRestCfg();window.AppStartup?.check();
 
     this.syncPanel(this.dayType(this.date)); // 오늘 타입 패널 자동 선택 (switchDay와 동일 경로)
     document.addEventListener('input',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('wl-kg-input'))this._updateTotalHint(e.target);});
@@ -78,20 +78,16 @@ const ExLog={
   _monthOf(d){return String(d).slice(0,7);},
   markDirty(date){this.dataVer++;this._invalidateIdx();this._dirtyMonths.add(this._monthOf(date||this.date));}, // 데이터 쓰기 단일 관문 — 종목 인덱스·분석탭 버전도 여기서 무효화
   async load(){
-    try{
-      const r=await window.storage.list('wl_v2:');
-      const keys=((r&&r.keys)||[]).sort();
-      if(keys.length){
-        for(const k of keys){try{const v=await window.storage.get(k);if(v)Object.assign(this.data,JSON.parse(v.value)||{});}catch(_){}}
-        return;
-      }
-      const legacy=await window.storage.get('wl_v2'); // 월 키가 없으면 레거시 단일 키에서 1회 이관
-      if(legacy){
-        this.data=JSON.parse(legacy.value)||{};
-        Object.keys(this.data).forEach(d=>this.markDirty(d));
-        await this.save();
-      }
-    }catch(_){}
+    const r=await window.storage.list('wl_v2:');
+    const keys=((r&&r.keys)||[]).sort(),loaded={};
+    const parse=raw=>{const data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Invalid saved workout records');return data;};
+    if(keys.length){
+      // Only publish after every month has been read successfully.
+      for(const k of keys){const v=await window.storage.get(k);if(!v)throw new Error('Workout month disappeared during startup');Object.assign(loaded,parse(v.value));}
+      Object.assign(this.data,loaded);return;
+    }
+    const legacy=await window.storage.get('wl_v2');
+    if(legacy){this.data=parse(legacy.value);Object.keys(this.data).forEach(d=>this.markDirty(d));await this.save();}
   },
   async save(){
     if(!this._dirtyMonths.size)return;
@@ -2136,7 +2132,7 @@ const ExLog={
   // 연속 입력(세트 여러 개)을 한 번의 전송으로 합치는 디바운스. URL이 없으면 자동 무시.
   _syncSoon(){
     clearTimeout(this._syncTimer);
-    this._syncTimer=setTimeout(()=>{this.getScriptUrl().then(url=>{if(url)this.syncToSheets(url);});},1500);
+    this._syncTimer=setTimeout(()=>{if(window.AppStartup?.failed)return;this.getScriptUrl().then(url=>{if(url&&!window.AppStartup?.failed)this.syncToSheets(url);});},1500);
   },
   async openSync(){
     const url=await this.getScriptUrl();
