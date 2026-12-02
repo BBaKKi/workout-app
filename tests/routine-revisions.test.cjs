@@ -15,18 +15,19 @@ function fixture(){
  const rows=(day,date)=>context.AppFeatures.templateRoutine(day,date);
  return {...context,name,rows};
 }
-test('historical templates remain stable across both revision boundaries',()=>{
+test('historical templates remain stable between revision dates',()=>{
  const c=fixture(),all=date=>plain(c.TRAINING_PLAN.cycle.map(day=>c.rows(day,date).map(r=>[r.name,r.sets,r.min,r.max])));
  assert.deepEqual(all('2026-10-19'),all('2026-11-01'));
  assert.deepEqual(all('2026-11-02'),all('2026-11-16'));
- assert.deepEqual(all('2026-11-17'),all('2026-12-31'));
+ assert.deepEqual(all('2026-11-17'),all('2026-12-02'));
+ assert.deepEqual(all('2026-12-03'),all('2026-12-31'));
  assert.deepEqual(all('2026-10-17'),[[],[],[],[],[],[]]);
  assert.equal(c.rows('Push B','2026-11-01').at(-1).name,c.name('cable-overhead'));
  assert.equal(c.rows('Push B','2026-11-16').at(-1).name,c.name('paramount-triceps'));
  assert.equal(c.rows('Push B','2026-11-17').at(-1).name,c.name('cable-overhead'));
  assert(c.rows('Legs B','2026-11-16').some(r=>r.name===c.name('forward-leg-extension')));
 });
-test('new cycle has 64 sets with hinge before knee flexion, while other sessions stay stable',()=>{
+test('November balance revision has 64 sets with hinge before knee flexion',()=>{
  const c=fixture();
  assert.deepEqual(plain(c.TRAINING_PLAN.cycle.map(d=>c.rows(d).reduce((n,r)=>n+r.sets,0))),[10,11,11,11,10,11]);
  assert.deepEqual(plain(c.rows('Legs B').map(r=>[c.GymInventory.find(r.name).id,r.sets,r.min,r.max])),[
@@ -36,6 +37,26 @@ test('new cycle has 64 sets with hinge before knee flexion, while other sessions
  assert.deepEqual(plain(c.TRAINING_PLAN.goals),{wt:84,sm:38,bf:20,ab:0.9});
  assert.equal(c.TRAINING_PLAN.end,'2026-12-31');
  assert.deepEqual(plain(c.TRAINING_PLAN.cardio),{sessions:3,min:20,max:25});
+});
+test('December promotes the hip thrust and rear delt fly, preserving doses and personal additions',()=>{
+ const c=fixture(),before='2026-12-02',after='2026-12-03';
+ const ids=(day,date)=>plain(c.rows(day,date).map(r=>c.GymInventory.find(r.name).id));
+ assert.deepEqual(ids('Pull B',before),['hammer-iso-high-row','gym80-pullover','cable-rear','cybex-arm-curl']);
+ assert.deepEqual(ids('Pull B',after),['hammer-iso-high-row','cable-rear','gym80-pullover','cybex-arm-curl']);
+ assert.deepEqual(ids('Legs B',after),['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl','cable-crunch']);
+ assert.equal(ids('Push A',after)[1],'standing-lateral-raise-machine');
+ for(const day of c.TRAINING_PLAN.cycle){
+  const rows=c.rows(day,after);
+  assert.deepEqual(plain(c.TRAINING_PLAN.exercises[day]),plain(rows.map(r=>r.name)));
+  assert.deepEqual(plain(c.TRAINING_PLAN.defaultsFor(day,after)),plain(c.TRAINING_PLAN.defaultsFor(day,before)));
+  if(!['Legs B','Pull B'].includes(day))assert.deepEqual(plain(rows),plain(c.rows(day,before)));
+ }
+ const fly=c.name('cable-rear'),extra=c.name('pec-deck-fly');
+ c.ExLog.plan={'Pull B':{config:{[fly]:{sets:2,min:15,max:18}}},'Push A':{add:[extra]}};
+ const second=c.rows('Pull B',after)[1];
+ assert.deepEqual([second.name,second.sets,second.min,second.max],[fly,2,15,18]);
+ assert.equal(c.rows('Push A',after).at(-1).name,extra);
+ assert.equal(ids('Push A',after)[1],'standing-lateral-raise-machine');
 });
 test('simply saving old defaults does not give a new hinge three leg-extension sets',()=>{
  const c=fixture(),old=c.name('forward-leg-extension'),next=c.name('booty-loaded-back-extension');
@@ -95,7 +116,7 @@ test('existing November 2 migrations remain valid after the new revision',()=>{
 });
 test('saved snapshots and original records remain unchanged, including future saved plans',()=>{
  const c=fixture(),saved=plain(c.rows('Legs B','2026-11-16'));
- for(const date of ['2026-11-16','2026-11-17','2026-11-20']){
+ for(const date of ['2026-11-16','2026-11-17','2026-11-20','2026-12-03','2026-12-04']){
   c.ExLog.activeData[date]={day:'Legs B',exercises:[{name:c.name('forward-leg-extension'),sets:[{setId:'stable-id',weight:50,reps:12}]}],routineSnapshots:{'Legs B':{day:'Legs B',source:'recorded',capturedAt:'2026-11-16T12:00:00Z',rows:plain(saved)}}};
  }
  const before=JSON.stringify({data:c.ExLog.activeData,plan:c.ExLog.plan});
