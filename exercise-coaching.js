@@ -14,9 +14,10 @@
    const link='<button type="button" class="workout-guide-link" data-guide="'+esc(e.name)+'" onclick="LibApp.goto(this.dataset.guide)">도감에서 자세히 보기</button>';
    if(!cues)return noticeHTML(e.executionNotice,true)+link;
    return noticeHTML(e.executionNotice,true)+'<dl class="workout-cues" aria-label="운동 수행 요령">'+
+    '<div><dt>시작 자세</dt><dd>'+esc(cues.contact)+'</dd></div>'+
+    '<div class="workout-range"><dt>왕복 범위</dt><dd>'+esc(cues.move)+'</dd></div>'+
     '<div><dt>자극점</dt><dd>'+esc(cues.feel)+'</dd></div>'+
-    '<div><dt>그립·지지</dt><dd>'+esc(cues.contact)+'</dd></div>'+
-    '<div><dt>동작</dt><dd>'+esc(cues.move)+'</dd></div></dl>'+link;
+    '<div><dt>흐트러지면</dt><dd>'+esc(cues.adjust)+'</dd></div></dl>'+link;
   },
   html(e){
    const g=this.get(e);if(!g)return '';
