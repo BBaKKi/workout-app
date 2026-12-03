@@ -247,7 +247,7 @@ const ExLog={
     // Keep exact textContent: existing records are keyed by the full exercise name.
     const split=rawName.indexOf(' · '),nm=split<0?_esc(rawName):'<span class="ex-location">'+_esc(rawName.slice(0,split+3))+'</span><span class="ex-title">'+_esc(rawName.slice(split+3))+'</span>';
     const tags=e?'<span class="tag t-s">'+_esc(e.sets||'')+'</span><span class="tag t-m">'+_esc(e.mus||'')+'</span>':'';
-    const help=e?'':'<div class="exercise-coaching coach-unknown">직접 입력한 운동입니다. 기구 안내와 자세를 확인하고 가벼운 준비 세트부터 시작하세요. 도감에서 운동을 선택하면 상세 가이드를 볼 수 있어요.</div>';
+    const help=e?'':'<div class="exercise-coaching coach-unknown">직접 입력한 운동에는 등록된 수행 안내가 없어요.</div>';
     return '<details class="ex-card"><summary><label class="ck-btn" onclick="event.stopPropagation()"><span class="ck-icon">✓</span></label><div class="ex-info"><div class="ex-nm">'+nm+'</div><div class="ex-meta">'+tags+'</div></div><span class="chev">▾</span></summary><div class="ex-detail">'+help+'</div></details>';
   },
   _addDelBtn(card,name){

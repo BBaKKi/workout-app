@@ -63,13 +63,16 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   await p.evaluate(()=>{delete visualViewport.height;document.activeElement.blur();visualViewport.dispatchEvent(new Event('resize'));});
   assert(await p.locator('.rest-mini').isVisible());
   await p.locator('.af-current .wl-cancel-btn').click();
-  await p.locator('.af-current .exercise-guide>summary').click();
-  assert.equal(await p.locator('.af-current .coach-group').count(),2);
-  await p.locator('.af-current .coach-group').nth(1).locator('summary').click();
-  const guide=await p.locator('.af-current .coach-body').innerText();for(const word of ['팔꿈치','복귀·다음 반복','가동범위','놓치기 쉬운 2가지'])assert(guide.includes(word),word);
+  const cues=p.locator('.af-current .workout-cues');
+  assert.deepEqual(await cues.locator('dd:visible').allTextContents(),await p.evaluate(n=>Object.values(ExLog.libByName(n).workoutCues),name));
+  await p.locator('.af-current .workout-guide-link').click();await p.clock.runFor(100);
+  await p.locator('.lib-card[open] .exercise-guide>summary').click();
+  await p.locator('.lib-card[open] .coach-group').nth(1).locator('summary').click();
+  const guide=await p.locator('.lib-card[open] .coach-body').innerText();for(const word of ['팔꿈치','복귀·다음 반복','가동범위','놓치기 쉬운 2가지'])assert(guide.includes(word),word);
+  await p.locator('.lbl-w').click();
   await p.locator('.rm-toggle').click();await p.locator('.rm-end').click();
   assert(!(await p.locator('.rest-mini').isVisible()));assert.equal(await p.evaluate(()=>document.activeElement.htmlFor),'tw');
   assert.equal(await p.evaluate(()=>JSON.stringify(ExLog.data)),before);assert.deepEqual(errors,[]);
-  console.log('PASS: mobile dock and desktop navigation, no top-row timer, expansion/Escape/+30/stop, saved deadline resume, stale timeout isolation, keyboard viewport clearance, exact-name records and two-section coaching');
+  console.log('PASS: mobile dock and desktop navigation, rest controls and deadlines, keyboard viewport clearance, exact-name records, compact workout and full catalog coaching');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

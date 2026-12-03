@@ -142,7 +142,7 @@ function augmentCards(){
     const e=libLookup()[name];if(!e||!det)return;
     const tag=card.querySelector('.tag.t-m');if(tag)tag.textContent=e.mus||'';
     if(det.querySelector('.exercise-coaching'))return;
-    const guide=document.createElement('div');guide.className='exercise-coaching';guide.innerHTML=ExerciseCoaching.html(e);
+    const guide=document.createElement('div');guide.className='exercise-coaching';guide.innerHTML=ExerciseCoaching.workoutHTML(e);
     const log=det.querySelector('.ex-log');if(log)det.insertBefore(guide,log);else det.prepend(guide);
   });
 }
@@ -202,13 +202,21 @@ const LibApp={
   search(v){this.q=v;clearTimeout(this._t);this._t=setTimeout(()=>this.render(),120);},
   // 대체 종목 칩 → 그 종목으로 검색을 좁히고 카드를 펼친다(전체 카테고리로 되돌려야 검색이 걸린다).
   goto(name){
+    const tab=document.getElementById('tl'),fromWorkout=!tab.checked;
+    if(fromWorkout)tab.click();
+    clearTimeout(this._t);
     GymInventory.select();
     this.cat='all';this.q=name;
     const inp=document.querySelector('.lib-search');if(inp)inp.value=name;
     this.render();
     const box=document.getElementById('lib-list');
-    const first=box&&box.querySelector('details.lib-card');
-    if(first){this._build(first);first.open=true;first.scrollIntoView({block:'center',behavior:'smooth'});}
+    const index=this._items.findIndex(e=>e.name===name);
+    const card=box?.querySelector(index<0?'details.lib-card':'.lib-card[data-i="'+index+'"]');
+    if(card){
+      this._build(card);card.open=true;
+      if(fromWorkout)card.querySelector('summary').focus({preventScroll:true});
+      card.scrollIntoView({block:'start',behavior:'smooth'});
+    }
   },
   add(btn,name){
     if(ExLog.addExternal(name)){

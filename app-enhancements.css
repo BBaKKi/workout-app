@@ -85,8 +85,15 @@ details.af-card {padding:0 18px}details.af-card>summary {min-height:56px;padding
 .wl-cancel-btn,.wl-del-btn,.wl-pain-btn {min-height:44px;min-width:44px;font-size:12px;border-radius:8px}.wl-rep-chip {min-height:40px;min-width:40px}.wl-rep-chip-lbl {font-size:12px}
 .wl-set-chip {display:inline-flex;align-items:center;min-height:42px;padding:6px 11px;font-size:14px;border-radius:8px;background:#fff;border-color:#d2d9e6;color:#394c6c}.wl-set-chip.hit {background:#eaf5ef;color:#246247;border-color:#b9dac9}
 .ex-add-btn {min-height:46px;margin:12px 0;font-size:13px;border-radius:10px}
-/* Six practical cues remain visible; repetition and corrections expand below. */
+/* Short workout cues sit beside set entry on wide screens. */
 .exercise-coaching {order:2;margin:0 0 12px}
+.workout-cues {margin:0;color:var(--ui-text)}
+.workout-cues>div {display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:8px 0;align-items:baseline}
+.workout-cues>div+div {border-top:1px solid var(--ui-border)}
+.workout-cues dt {font-size:12px;font-weight:700;color:var(--ui-muted)}
+.workout-cues dd {margin:0;font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.workout-cues>div:first-child :is(dt,dd) {color:var(--ui-accent);font-weight:700}
+.workout-guide-link {display:block;min-height:44px;margin-left:auto;padding:6px 0;border:0;background:transparent;color:var(--ui-accent);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .coach-action {margin:0 0 14px;min-width:0}.coach-action h4 {font-size:13px;font-weight:750;color:var(--ui-text);margin:0 0 10px}
 .coach-action dl {margin:0;border:1px solid var(--ui-border);border-radius:10px;overflow:hidden;background:#fff}
 .coach-action-row {display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px;border-bottom:1px solid var(--ui-border)}.coach-action-row:last-child {border-bottom:0}
@@ -202,8 +209,18 @@ details.af-card {padding:0 18px}details.af-card>summary {min-height:56px;padding
  .app-update {left:calc(50% + 94px);max-width:calc(100vw - 240px)}
 }
 @media(min-width:760px) and (max-width:1050px) {
- .af-focus .ex-detail {display:flex}.af-focus .ex-detail>.ex-log {width:100%}.af-focus .exercise-coaching {width:100%;margin-top:0}.af-focus .coach-body {max-height:none;overflow:visible}
  #lib-list {grid-template-columns:1fr}.lib-card[open] .lib-body,.lib-card .coach-body {display:block}.ws-grid,.plan-stat-grid {grid-template-columns:1fr 1fr}
+}
+@media(max-width:1050px) {
+ .tab-w .ex-card .ex-detail {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:none;column-gap:10px;align-items:start}
+ .tab-w .ex-detail>*,.tab-w .ex-log>* {grid-column:1/-1;min-width:0}
+ .tab-w .ex-detail>.ex-log {display:contents}
+ .tab-w .ex-detail>.ex-week-target {grid-area:1/1;margin:8px 0}
+ .tab-w .ex-log>.ex-log-top {grid-area:1/2;align-self:start;margin:8px 0;padding:0}
+ .tab-w .ex-log-top .ex-log-lbl {display:none}
+ .tab-w .ex-detail>.exercise-coaching {grid-area:auto/1/auto/-1;order:1;margin:6px 0}
+ .tab-w .ex-log>.ex-log-chips {margin:2px 0 8px}
+ .tab-w .ex-log-chips:has(>.ex-log-empty:only-child) {display:none}
 }
 @media(max-width:759px) {
  .keyboard-open .rest-mini,.keyboard-open .top-nav {visibility:hidden;pointer-events:none}
