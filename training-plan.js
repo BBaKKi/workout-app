@@ -43,35 +43,36 @@
   'Legs B':inOrder(balancedItems['Legs B'],['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl','cable-crunch'])
  };
  const equipmentItems=applyChanges(orderedItems,equipmentChanges);
+ const curlRestore={'Pull B':{'cable-curl':['cybex-arm-curl',2,10,15]}};
+ const restoredItems=applyChanges(equipmentItems,curlRestore);
  const crunch=station('cable-crunch');
- const crunchRow=equipmentItems['Legs B'].find(([name])=>name===crunch);
- const items={...equipmentItems,
-  'Push A':[...equipmentItems['Push A'],crunchRow],
-  'Legs B':equipmentItems['Legs B'].filter(([name])=>name!==crunch)
- };
- function keepCrunchOnLegDay(plan){
-  const leg=plan?.['Legs B'];
-  if(!leg||leg.add?.includes(crunch))return false;
-  const cfg=leg.config?.[crunch];
-  // The editor also saves unchanged rows. Only an intentional leg-day choice pins this slot.
-  return leg.rm?.includes(crunch)||Object.hasOwn(leg.swap||{},crunch)||
+ const crunchRow=restoredItems['Legs B'].find(([name])=>name===crunch);
+ const items={...restoredItems,'Legs B':restoredItems['Legs B'].filter(([name])=>name!==crunch)};
+ const withCustomCrunch={...restoredItems,'Push A':[...items['Push A'],crunchRow]};
+ function hasCustomCrunch(plan,day){
+  if(day!=='Legs B'&&day!=='Push A')return false;
+  const saved=plan?.[day];
+  if(!saved||saved.add?.includes(crunch))return false;
+  const cfg=saved.config?.[crunch];
+  // An editor save includes unchanged rows. Keep only a deliberately customized crunch slot.
+  return Object.hasOwn(saved.swap||{},crunch)||
    ['sets','min','max'].some((key,i)=>Number.isFinite(cfg?.[key])&&cfg[key]!==crunchRow[i+1]);
  }
  const isPrior=date=>date&&date<firstRevisionDate;
  const isBalanced=date=>!date||date>=balanceDate;
- const itemsAt=(date,plan)=>{
+ const itemsAt=(date,plan,day)=>{
   if(isPrior(date))return priorItems;
   if(!isBalanced(date))return novemberItems;
   if(date&&date<revisionDate)return balancedItems;
-  return keepCrunchOnLegDay(plan)?equipmentItems:items;
+  return hasCustomCrunch(plan,day)?withCustomCrunch:items;
  };
  const focus={'Push A':'가슴·측면 어깨 · 푸시다운','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 오버헤드 삼두','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
  const lib=window.EXERCISE_LIBRARY||[];
  const canonical=n=>{const e=lib.find(e=>e.name===n)||lib.find(e=>(e.aka||[]).includes(n));return e?e.name:n;};
  // The declared day sequence is the training order; library priority is only explanatory.
  const makeDefaults=rows=>Object.fromEntries(cycle.map(day=>[day,Object.fromEntries(rows[day].map(x=>[x[0],{sets:x[1],min:x[2],max:x[3]}]))]));
- const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,items].map(rows=>[rows,makeDefaults(rows)]));
- const defaultsAt=(date,plan)=>dosesByRevision.get(itemsAt(date,plan));
+ const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,withCustomCrunch,items].map(rows=>[rows,makeDefaults(rows)]));
+ const defaultsAt=(date,plan,day)=>dosesByRevision.get(itemsAt(date,plan,day));
  const defaults=defaultsAt();
  const config={start:'2026-10-12',end:'2026-12-31',weightMin:83.5,weightMax:84.5};
  try{const c=JSON.parse(localStorage.getItem('training_config_v1')||'null');if(c&&/^\d{4}-\d{2}-\d{2}$/.test(c.start)&&/^\d{4}-\d{2}-\d{2}$/.test(c.end)&&c.end>c.start&&Number.isFinite(c.weightMin)&&Number.isFinite(c.weightMax)&&c.weightMin>=20&&c.weightMax<=300&&c.weightMax>c.weightMin)Object.assign(config,c);}catch(_){}
@@ -84,7 +85,9 @@
  };
  const aliasesFor=edits=>Object.fromEntries(Object.entries(edits).map(([day,rows])=>[day,Object.fromEntries(Object.entries(rows).map(([old,[next]])=>[station(next),station(old)]))]));
  const equipmentSlots=aliasesFor(equipmentChanges);
+ const restoredSlots=aliasesFor(curlRestore);
  const revisions=[
+  {date:revisionDate,slots:restoredSlots,before:dosesByRevision.get(equipmentItems)},
   {date:revisionDate,slots:equipmentSlots,before:dosesByRevision.get(balancedItems)},
   {date:balanceDate,slots:aliasesFor(balanceChanges),before:dosesByRevision.get(novemberItems)},
   {date:firstRevisionDate,slots:aliasesFor(changes),before:dosesByRevision.get(priorItems)},
@@ -93,7 +96,7 @@
  function slotHistory(day,original,date){
   let name=original;
   const history=[];
-  const keepTuned=(!date||date>=revisionDate)&&!!equipmentSlots[day]?.[original];
+  const keepTuned=(!date||date>=revisionDate)&&!!(restoredSlots[day]?.[original]||equipmentSlots[day]?.[original]);
   for(const revision of revisions){
    if(date&&revision.date&&date<revision.date)continue;
    const prior=revision.slots[day]?.[name];
@@ -103,11 +106,11 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:revisionDate+'.allday.2',revisionDate,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:revisionDate+'.allday.3',revisionDate,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
-  exercisesFor(day,date,plan){return date<equipmentDate?[]:(itemsAt(date,plan)[day]||[]).map(x=>x[0]);},
-  defaultsFor(day,date,plan){return defaultsAt(date,plan)[day];},
+  exercisesFor(day,date,plan){return date<equipmentDate?[]:(itemsAt(date,plan,day)[day]||[]).map(x=>x[0]);},
+  defaultsFor(day,date,plan){return defaultsAt(date,plan,day)[day];},
   cardio:{sessions:3,min:20,max:25},
   preparation(day){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],
@@ -124,6 +127,8 @@
   ].concat(day==='Push B'?[
    ['오버헤드 삼두 · 머신 대안','위팔을 머리 옆에 두고 갈비뼈·골반 정렬을 유지합니다. 가벼운 부하에서도 허리를 젖혀야 팔이 올라가면 종목 교체에서 Paramount 또는 Cybex 트라이셉스 암 익스텐션을 선택하세요. 머신 기록의 kg을 케이블에 그대로 적용하지 않습니다.'],
    ['가슴 플라이 · 한 자리 선택','펙덱 자리는 Gymleco 인클라인 플라이나 케이블 플라이로 교체할 수 있습니다. 플라이를 추가하기보다 같은 자리를 바꾸고, 새 기구의 중량은 따로 정합니다.']
+  ]:day==='Pull B'?[
+   ['Cybex 암컬 자리가 없을 때','암컬 카드의 교체 목록에서 케이블 바이셉스 컬을 고르고 ‘이 날짜만’을 누르세요.']
   ]:[]);},
   cardioHint(day){return (/^Legs/.test(day)?'하체 날은 웨이트 우선. 추가 유산소는 필수가 아니며 가벼운 걷기 정도로 마칩니다. ':'상체 운동 후 주 '+this.cardio.sessions+'회, 회당 '+this.cardio.min+'–'+this.cardio.max+'분부터 시작하세요. ')+
    '문장으로 대화 가능한 강도. 걷기는 경사 0–3%부터 조절하고, 종아리가 먼저 지치면 경사를 낮추거나 낮은 저항의 자전거로 바꾸세요.';},

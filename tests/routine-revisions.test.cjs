@@ -38,19 +38,21 @@ test('November balance revision has 64 sets with hinge before knee flexion',()=>
  assert.equal(c.TRAINING_PLAN.end,'2026-12-31');
  assert.deepEqual(plain(c.TRAINING_PLAN.cardio),{sessions:3,min:20,max:25});
 });
-test('December uses the gym machines and moves just one cable crunch while keeping six-session volume',()=>{
+test('December uses the Cybex curl and omits the home core exercise from gym volume',()=>{
  const c=fixture(),before='2026-12-02',after='2026-12-03';
  const ids=(day,date)=>plain(c.rows(day,date).map(r=>c.GymInventory.find(r.name).id));
  assert.deepEqual(ids('Pull B',before),['hammer-iso-high-row','gym80-pullover','cable-rear','cybex-arm-curl']);
- assert.deepEqual(ids('Pull B',after),['hammer-iso-high-row','cable-rear','gym80-pullover','cable-curl']);
+ assert.deepEqual(ids('Pull B',after),['hammer-iso-high-row','cable-rear','gym80-pullover','cybex-arm-curl']);
  assert.deepEqual(ids('Legs B',after),['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl']);
- assert.deepEqual(ids('Push A',after),[...ids('Push A',before),'cable-crunch']);
+ assert.deepEqual(ids('Push A',after),ids('Push A',before));
  assert.equal(ids('Push B',after)[1],'standing-lateral-raise-machine');
- assert.deepEqual(plain(c.TRAINING_PLAN.cycle.map(d=>c.rows(d,after).reduce((n,r)=>n+r.sets,0))),[11,11,11,11,10,10]);
- assert.deepEqual(plain(c.TRAINING_PLAN.targets(after)),plain(c.TRAINING_PLAN.targets(before)));
+ assert.deepEqual(plain(c.TRAINING_PLAN.cycle.map(d=>c.rows(d,after).reduce((n,r)=>n+r.sets,0))),[10,11,11,11,10,10]);
+ const previousTargets=plain(c.TRAINING_PLAN.targets(before));
+ assert.equal(previousTargets['코어'],1);delete previousTargets['코어'];
+ assert.deepEqual(plain(c.TRAINING_PLAN.targets(after)),previousTargets);
  const dose=(day,id,date)=>plain(c.TRAINING_PLAN.defaultsFor(day,date)[c.name(id)]);
- assert.deepEqual(dose('Push A','cable-crunch',after),dose('Legs B','cable-crunch',before));
- assert.deepEqual(dose('Pull B','cable-curl',after),dose('Pull B','cybex-arm-curl',before));
+ assert(!Object.hasOwn(c.TRAINING_PLAN.defaultsFor('Push A',after),c.name('cable-crunch')));
+ assert.deepEqual(dose('Pull B','cybex-arm-curl',after),dose('Pull B','cybex-arm-curl',before));
  assert.deepEqual(dose('Push B','standing-lateral-raise-machine',after),dose('Push B','db-lateral',before));
  for(const day of c.TRAINING_PLAN.cycle){
   const rows=c.rows(day,after);
@@ -68,7 +70,11 @@ test('leg-day crunch choices stay on the chosen day, distinct from an untouched 
  const c=fixture(),date='2026-12-03',core=c.name('cable-crunch'),press=c.name('cable-pallof');
  const matching=day=>c.rows(day,date).filter(r=>r.original===core);
  c.ExLog.plan={'Legs B':{config:{[core]:{sets:1,min:10,max:15}}}};
- assert.equal(matching('Push A').length,1);assert.equal(matching('Legs B').length,0);
+ assert.equal(matching('Push A').length,0);assert.equal(matching('Legs B').length,0);
+ c.ExLog.plan['Push A']={config:{[core]:{sets:1,min:10,max:15}}};
+ assert.equal(matching('Push A').length,0);
+ c.ExLog.plan['Push A'].config[core].sets=3;
+ assert.equal(matching('Push A')[0].sets,3);delete c.ExLog.plan['Push A'];
  c.ExLog.plan['Legs B'].config[core]={sets:3,min:12,max:16};
  assert.equal(matching('Push A').length,0);
  assert.deepEqual(plain(matching('Legs B').map(r=>[r.name,r.sets,r.min,r.max])),[[core,3,12,16]]);
@@ -77,14 +83,14 @@ test('leg-day crunch choices stay on the chosen day, distinct from an untouched 
  c.ExLog.plan['Legs B']={rm:[core]};
  assert.equal(matching('Push A').length+matching('Legs B').length,0);
  c.ExLog.plan['Push A']={add:[core]};
- assert.equal(matching('Push A')[0].sets,1);
+ assert.equal(matching('Push A').length,1);
  c.ExLog.plan['Push A'].config={[core]:{sets:2,min:12,max:16}};
  assert.equal(matching('Push A').length,1);assert.equal(matching('Push A')[0].sets,2);
  c.ExLog.plan={'Push A':{add:[core]},'Legs B':{add:[core],config:{[core]:{sets:3,min:8,max:12}}}};
  assert.equal(matching('Push A').length,1);assert.equal(matching('Legs B').length,1);
 });
 test('machine replacements honor recent and older settings and distinguish added exercises',()=>{
- const c=fixture(),date='2026-12-03',current=c.name('cable-curl'),machine=c.name('cybex-arm-curl'),hammer=c.name('db-hammer'),alt=c.name('db-curl');
+ const c=fixture(),date='2026-12-03',current=c.name('cybex-arm-curl'),machine=c.name('cable-curl'),hammer=c.name('db-hammer'),alt=c.name('db-curl');
  const find=()=>c.rows('Pull B',date).find(r=>r.original===current);
  for(const old of [machine,hammer]){
   assert.equal(c.TRAINING_PLAN.currentSlot('Pull B',old),current);

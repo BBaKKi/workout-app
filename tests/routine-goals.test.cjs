@@ -18,10 +18,10 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   });
   assert.deepEqual(base.early,base.today);assert.deepEqual(base.before,base.today);assert(base.removed);
   for(const day of ['Pull A','Legs A'])assert.deepEqual(base.late[day],base.balanced[day]);
-  assert.deepEqual(base.late['Push A'].at(-1),{id:'cable-crunch',sets:1});
+  assert.deepEqual(base.late['Push A'].at(-1),{id:'cable-pushdown',sets:2});
   assert.deepEqual(base.late['Push B'][1],{id:'standing-lateral-raise-machine',sets:3});
   assert.deepEqual(base.late['Legs B'].map(r=>r.id),['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl']);
-  assert.deepEqual(base.late['Pull B'].map(r=>r.id),['hammer-iso-high-row','cable-rear','gym80-pullover','cable-curl']);
+  assert.deepEqual(base.late['Pull B'].map(r=>r.id),['hammer-iso-high-row','cable-rear','gym80-pullover','cybex-arm-curl']);
   assert.deepEqual(base.goals,{wt:84,sm:38,bf:20,ab:0.9});assert.equal(base.end,'2026-12-31');
   assert(base.pass.cond.every(x=>x.ok));assert(base.fail.cond.every(x=>!x.ok));assert(base.missing.cond.every(x=>!x.ok));assert.equal(base.pass.cond.length,2);
   assert.deepEqual(Object.values(base.today).map(rows=>rows.reduce((n,r)=>n+r.sets,0)),[10,11,10,11,10,12]);
@@ -147,6 +147,23 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    await p.setViewportSize({width,height:844});
    for(const tab of ['.lbl-w','.lbl-b']){await p.locator(tab).click();await p.clock.runFor(100);const overflow=await p.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).position!=='fixed').map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right})));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,JSON.stringify({width,tab,overflow}));}
   }
+  await p.locator('.lbl-w').click();
+  await p.evaluate(()=>{ExLog.date='2026-12-03';ExLog.syncPanel('Pull B');ExLog.refresh();});
+  await p.locator('#routine-overview > summary').click();
+  assert(await p.locator('#home-core-routine').isVisible());
+  assert.match(await p.locator('#home-core-routine').innerText(),/무릎 꿇고 AB 휠 롤아웃 · 10회씩 4세트 · 주 4일 정도/);
+  assert.match(await p.locator('#routine-cycle-total').innerText(),/63본세트/);
+  const switched=await p.evaluate(async()=>{
+   const name=id=>GymInventory.available.find(e=>e.id===id).name;
+   const card=[...document.querySelectorAll('.day-panel .ex-wrap')].find(w=>ExLog.panelDayOf(w.closest('.day-panel'))==='Pull B'&&w.dataset.cname===name('cybex-arm-curl'));
+   ExLog.toggleSwap(card.querySelector('.ex-swap-btn'));
+   const cable=[...card.querySelectorAll('.ex-swap-row')].find(r=>r.textContent.includes(name('cable-curl')));
+   cable.querySelector('.ex-swap-pick').click();
+   document.querySelector('#swap-scope [data-scope="today"]').click();
+   const id=date=>GymInventory.find(AppFeatures.routine('Pull B',date).at(-1).name).id;
+   return [id('2026-12-03'),id('2026-12-04')];
+  });
+  assert.deepEqual(switched,['cable-curl','cybex-arm-curl']);
   assert.deepEqual(errors,[]);
   console.log('PASS: original goals, weight reference only, uncapped working sets, inert legacy deload, preserved records/slot overrides/snapshots, sequential PPL, snapshot-only weekly totals, date preferences and mobile layout');
  }finally{await browser.close();server.close();}
