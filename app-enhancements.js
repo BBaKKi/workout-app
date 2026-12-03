@@ -17,7 +17,7 @@
    return {weight,phase,label:{early:'초반',middle:'중반',late:'후반',unclassified:'미분류'}[phase],reason:e?.orderReason||'도감에 없는 직접 입력 종목입니다. 자동 분류를 추정하지 않고 목록 끝에 둡니다.'};
   },
   defaults(day,original,date=ExLog.date){
-   const fixed=TRAINING_PLAN.mode==='current'&&TRAINING_PLAN.defaultsFor(day,date)?.[original];
+   const fixed=TRAINING_PLAN.mode==='current'&&(TRAINING_PLAN.defaultsFor(day,date,ExLog.plan)?.[original]||TRAINING_PLAN.defaultsFor(day,date)?.[original]);
    if(fixed)return {...fixed};
    const e=ExLog.libByName(original), m=String(e?.sets||'').match(/(\d+)\s*[×x]\s*(\d+)(?:\s*[–~\-]\s*(\d+))?/);
    return {sets:m?+m[1]:3,min:m?+m[2]:8,max:m?+(m[3]||m[2]):12};
@@ -25,19 +25,20 @@
   routine(day,date=ExLog.date){const snap=ExLog.activeData[date]?.routineSnapshots?.[day];return snap?clone(snap.rows).filter(r=>!r.skipped):this.templateRoutine(day,date);},
   templateRoutine(day,date=ExLog.date){
    if(!RecordModel.activeDate(date))return [];
-   const p=ExLog.plan[day]||{}, base=TRAINING_PLAN.exercisesFor(day,date)||[], names=base.concat((p.add||[]).filter(n=>RecordModel.activeName(n)&&!base.includes(n))), seen=new Set();
+   const p=ExLog.plan[day]||{}, base=TRAINING_PLAN.exercisesFor(day,date,ExLog.plan)||[], names=base.concat((p.add||[]).filter(n=>RecordModel.activeName(n)&&!base.includes(n))), seen=new Set();
    return names.map((original,index)=>{
-    const previous=TRAINING_PLAN.previousSlot(day,original,date),swaps=p.swap||{};
+    const swaps=p.swap||{},removed=p.rm||[];
+    const history=base.includes(original)?TRAINING_PLAN.slotHistory(day,original,date).filter(old=>!p.add?.includes(old.name)):[];
+    const prior=history.find(old=>Object.hasOwn(swaps,old.name))||history.find(old=>p.config?.[old.name])||history[0];
+    const previous=prior?.name,oldDose=prior?.dose,priorCfg=p.config?.[previous],directCfg=p.config?.[original];
     const candidate=Object.hasOwn(swaps,original)?swaps[original]:swaps[previous];
-    const oldDose=TRAINING_PLAN.replacedDose(day,original,date),priorCfg=p.config?.[previous],directCfg=p.config?.[original];
     const d=this.defaults(day,original,date),keys=['sets','min','max'];
-    // Saving the editor persists even untouched defaults. Do not turn a saved
-    // one-set crunch into a one-set abduction; keep a genuinely customised old prescription on its own exercise.
+    // An editor save also persists untouched defaults. An intentionally tuned machine can keep its own dose.
     const differentDose=oldDose&&keys.some(k=>oldDose[k]!==d[k]);
-    const tunedOld=differentDose&&priorCfg&&keys.some(k=>Number.isFinite(priorCfg[k])&&priorCfg[k]!==oldDose[k]);
+    const tunedOld=oldDose&&(differentDose||prior?.keepTuned)&&priorCfg&&keys.some(k=>Number.isFinite(priorCfg[k])&&priorCfg[k]!==oldDose[k]);
     const keepOld=!directCfg&&!RecordModel.activeName(candidate)&&tunedOld;
     const name=RecordModel.activeName(candidate)?candidate:keepOld?previous:original;
-    if((p.rm||[]).includes(original)||(previous&&(p.rm||[]).includes(previous))||seen.has(name))return null;seen.add(name);
+    if(removed.includes(original)||history.some(old=>removed.includes(old.name))||seen.has(name))return null;seen.add(name);
     if(differentDose&&name!==original)Object.assign(d,oldDose);
     const cfg=directCfg||((!differentDose||name!==original||(candidate===original&&tunedOld))&&priorCfg)||p.config?.[name]||{};
     // Old per-day config.weight values were manual slot numbers; ignore them without deleting data.

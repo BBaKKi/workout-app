@@ -38,18 +38,24 @@ test('November balance revision has 64 sets with hinge before knee flexion',()=>
  assert.equal(c.TRAINING_PLAN.end,'2026-12-31');
  assert.deepEqual(plain(c.TRAINING_PLAN.cardio),{sessions:3,min:20,max:25});
 });
-test('December promotes the hip thrust and rear delt fly, preserving doses and personal additions',()=>{
+test('December uses the gym machines and moves just one cable crunch while keeping six-session volume',()=>{
  const c=fixture(),before='2026-12-02',after='2026-12-03';
  const ids=(day,date)=>plain(c.rows(day,date).map(r=>c.GymInventory.find(r.name).id));
  assert.deepEqual(ids('Pull B',before),['hammer-iso-high-row','gym80-pullover','cable-rear','cybex-arm-curl']);
- assert.deepEqual(ids('Pull B',after),['hammer-iso-high-row','cable-rear','gym80-pullover','cybex-arm-curl']);
- assert.deepEqual(ids('Legs B',after),['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl','cable-crunch']);
- assert.equal(ids('Push A',after)[1],'standing-lateral-raise-machine');
+ assert.deepEqual(ids('Pull B',after),['hammer-iso-high-row','cable-rear','gym80-pullover','cable-curl']);
+ assert.deepEqual(ids('Legs B',after),['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl']);
+ assert.deepEqual(ids('Push A',after),[...ids('Push A',before),'cable-crunch']);
+ assert.equal(ids('Push B',after)[1],'standing-lateral-raise-machine');
+ assert.deepEqual(plain(c.TRAINING_PLAN.cycle.map(d=>c.rows(d,after).reduce((n,r)=>n+r.sets,0))),[11,11,11,11,10,10]);
+ assert.deepEqual(plain(c.TRAINING_PLAN.targets(after)),plain(c.TRAINING_PLAN.targets(before)));
+ const dose=(day,id,date)=>plain(c.TRAINING_PLAN.defaultsFor(day,date)[c.name(id)]);
+ assert.deepEqual(dose('Push A','cable-crunch',after),dose('Legs B','cable-crunch',before));
+ assert.deepEqual(dose('Pull B','cable-curl',after),dose('Pull B','cybex-arm-curl',before));
+ assert.deepEqual(dose('Push B','standing-lateral-raise-machine',after),dose('Push B','db-lateral',before));
  for(const day of c.TRAINING_PLAN.cycle){
   const rows=c.rows(day,after);
   assert.deepEqual(plain(c.TRAINING_PLAN.exercises[day]),plain(rows.map(r=>r.name)));
-  assert.deepEqual(plain(c.TRAINING_PLAN.defaultsFor(day,after)),plain(c.TRAINING_PLAN.defaultsFor(day,before)));
-  if(!['Legs B','Pull B'].includes(day))assert.deepEqual(plain(rows),plain(c.rows(day,before)));
+  if(['Legs A','Pull A'].includes(day))assert.deepEqual(plain(rows),plain(c.rows(day,before)));
  }
  const fly=c.name('cable-rear'),extra=c.name('pec-deck-fly');
  c.ExLog.plan={'Pull B':{config:{[fly]:{sets:2,min:15,max:18}}},'Push A':{add:[extra]}};
@@ -57,6 +63,53 @@ test('December promotes the hip thrust and rear delt fly, preserving doses and p
  assert.deepEqual([second.name,second.sets,second.min,second.max],[fly,2,15,18]);
  assert.equal(c.rows('Push A',after).at(-1).name,extra);
  assert.equal(ids('Push A',after)[1],'standing-lateral-raise-machine');
+});
+test('leg-day crunch choices stay on the chosen day, distinct from an untouched editor save',()=>{
+ const c=fixture(),date='2026-12-03',core=c.name('cable-crunch'),press=c.name('cable-pallof');
+ const matching=day=>c.rows(day,date).filter(r=>r.original===core);
+ c.ExLog.plan={'Legs B':{config:{[core]:{sets:1,min:10,max:15}}}};
+ assert.equal(matching('Push A').length,1);assert.equal(matching('Legs B').length,0);
+ c.ExLog.plan['Legs B'].config[core]={sets:3,min:12,max:16};
+ assert.equal(matching('Push A').length,0);
+ assert.deepEqual(plain(matching('Legs B').map(r=>[r.name,r.sets,r.min,r.max])),[[core,3,12,16]]);
+ c.ExLog.plan['Legs B']={swap:{[core]:press}};
+ assert.equal(matching('Push A').length,0);assert.equal(matching('Legs B')[0].name,press);
+ c.ExLog.plan['Legs B']={rm:[core]};
+ assert.equal(matching('Push A').length+matching('Legs B').length,0);
+ c.ExLog.plan['Push A']={add:[core]};
+ assert.equal(matching('Push A')[0].sets,1);
+ c.ExLog.plan['Push A'].config={[core]:{sets:2,min:12,max:16}};
+ assert.equal(matching('Push A').length,1);assert.equal(matching('Push A')[0].sets,2);
+ c.ExLog.plan={'Push A':{add:[core]},'Legs B':{add:[core],config:{[core]:{sets:3,min:8,max:12}}}};
+ assert.equal(matching('Push A').length,1);assert.equal(matching('Legs B').length,1);
+});
+test('machine replacements honor recent and older settings and distinguish added exercises',()=>{
+ const c=fixture(),date='2026-12-03',current=c.name('cable-curl'),machine=c.name('cybex-arm-curl'),hammer=c.name('db-hammer'),alt=c.name('db-curl');
+ const find=()=>c.rows('Pull B',date).find(r=>r.original===current);
+ for(const old of [machine,hammer]){
+  assert.equal(c.TRAINING_PLAN.currentSlot('Pull B',old),current);
+  c.ExLog.plan={'Pull B':{config:{[old]:{sets:2,min:10,max:15}}}};
+  assert.equal(find().name,current);
+  c.ExLog.plan['Pull B'].config[old]={sets:3,min:8,max:12};
+  assert.deepEqual([find().name,find().sets,find().max],[old,3,12]);
+  c.ExLog.plan['Pull B'].swap={[old]:alt};
+  assert.equal(find().name,alt);
+  c.ExLog.plan['Pull B'].rm=[old];assert.equal(find(),undefined);
+ }
+ c.ExLog.plan={'Pull B':{swap:{[hammer]:alt,[machine]:machine,[current]:current}}};
+ assert.equal(find().name,current);
+ c.ExLog.plan={'Pull B':{add:[machine],config:{[machine]:{sets:3,min:8,max:12}}}};
+ assert.equal(find().name,current);assert.equal(c.rows('Pull B',date).at(-1).name,machine);
+});
+test('a saved December workout still opens with its original same-day machine and core position',()=>{
+ const c=fixture(),date='2026-12-03',day='Legs B',old=plain(c.rows(day,'2026-12-02'));
+ const get=id=>old.find(r=>r.original===c.name(id));
+ const rows=['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl','cable-crunch'].map((id,index)=>({...get(id),index}));
+ c.ExLog.activeData[date]={day,exercises:[{name:c.name('cable-crunch'),sets:[{setId:'dec-session',reps:11}]}],routineSnapshots:{[day]:{rows}}};
+ const original=JSON.stringify(c.ExLog.activeData);
+ assert.deepEqual(plain(c.AppFeatures.routine(day,date)),rows);
+ assert(!c.rows(day,date).some(r=>r.name===c.name('cable-crunch')));
+ assert.equal(JSON.stringify(c.ExLog.activeData),original);
 });
 test('simply saving old defaults does not give a new hinge three leg-extension sets',()=>{
  const c=fixture(),old=c.name('forward-leg-extension'),next=c.name('booty-loaded-back-extension');

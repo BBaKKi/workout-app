@@ -36,7 +36,7 @@ const q=await a.evaluate(async()=>{const orig=Storage.prototype.setItem;let coun
 await a.evaluate(()=>{SafeStore.error='';SafeStore.render();});
 const quota=await a.evaluate(async()=>{const orig=window.storage.set;window.storage.set=async()=>{throw new DOMException('full','QuotaExceededError')};ExLog.markDirty('2026-10-19');let thrown=false;try{await ExLog.save()}catch(e){thrown=true}window.storage.set=orig;return {thrown,dirty:ExLog._dirtyMonths.has('2026-10')}});assert.equal(quota.thrown,true);assert.equal(quota.dirty,true);
 // The planned sequence is independent from lifting kg.
-const order=await a.evaluate(()=>AppFeatures.templateRoutine('Push A').map(r=>r.original));assert.deepEqual(order,await a.evaluate(()=>TRAINING_PLAN.exercises['Push A']));
+const order=await a.evaluate(()=>AppFeatures.templateRoutine('Push A').map(r=>r.original));assert.deepEqual(order,await a.evaluate(()=>TRAINING_PLAN.exercisesFor('Push A',ExLog.date)));
 assert.equal(await a.evaluate(()=>Backup.KEYS.includes('gs_tokens_v5')),false);
 await a.setViewportSize({width:320,height:750});assert.equal(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
 assert.deepEqual(errors,[]);console.log('PASS: two-device roundtrip, stale full-sync protection, workout/weight conflicts, tombstones, concurrent edits, backup validation, quota rollback, sorting, secret exclusion, 320px layout');

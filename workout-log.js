@@ -234,7 +234,7 @@ const ExLog={
 
   // ── 데이 플랜 편집 (DB에서 구성 · 추가/삭제 · 영속) ──
   PANEL_DAY:TRAINING_PLAN.cycle, // EL_CYCLE과 동일 — 탭 순서와 순환 순서를 한 축으로
-  DAY_CATS:{'Push A':['push','small'],'Pull A':['pull','small'],'Legs A':['legs','core'],'Push B':['push','small'],'Pull B':['pull','small'],'Legs B':['legs','core']},
+  DAY_CATS:{'Push A':['push','small','core'],'Pull A':['pull','small'],'Legs A':['legs','core'],'Push B':['push','small'],'Pull B':['pull','small'],'Legs B':['legs','core']},
   panelDayOf(panel){const m=((panel&&panel.className)||'').match(/dp([1-9])/);return m?this.PANEL_DAY[+m[1]-1]:'Push A';},
   async loadPlan(){try{const r=await window.storage.get(TRAINING_PLAN.storageKey);if(r)this.plan=JSON.parse(r.value);}catch(_){}},
   async savePlan(){await window.storage.set(TRAINING_PLAN.storageKey,JSON.stringify(this.plan));},
