@@ -17,9 +17,11 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    return {early:rows('2026-10-19'),today:rows('2026-10-30'),before:rows('2026-11-01'),revised:rows('2026-11-02'),balanced:rows('2026-11-17'),late:rows('2026-12-30'),goals:IB_GOALS,end:TRAINING_PLAN.end,pass:GOAL_MODEL.judge(82,19.9,38.1),fail:GOAL_MODEL.judge(84,20.1,37.9),missing:GOAL_MODEL.judge(84,null,null),removed:[TRAINING_PLAN.phase,TRAINING_PLAN.schedule,ExLog.startDeload,ExLog.deloadDay,ExLog.startBlock,PlanApp.renderBlock].every(x=>x===undefined)};
   });
   assert.deepEqual(base.early,base.today);assert.deepEqual(base.before,base.today);assert(base.removed);
-  for(const day of ['Push A','Pull A','Legs A','Push B'])assert.deepEqual(base.late[day],base.balanced[day]);
-  assert.deepEqual(base.late['Legs B'].map(r=>r.id),['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl','cable-crunch']);
-  assert.deepEqual(base.late['Pull B'].map(r=>r.id),['hammer-iso-high-row','cable-rear','gym80-pullover','cybex-arm-curl']);
+  for(const day of ['Pull A','Legs A'])assert.deepEqual(base.late[day],base.balanced[day]);
+  assert.deepEqual(base.late['Push A'].at(-1),{id:'cable-crunch',sets:1});
+  assert.deepEqual(base.late['Push B'][1],{id:'standing-lateral-raise-machine',sets:3});
+  assert.deepEqual(base.late['Legs B'].map(r=>r.id),['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl']);
+  assert.deepEqual(base.late['Pull B'].map(r=>r.id),['hammer-iso-high-row','cable-rear','gym80-pullover','cable-curl']);
   assert.deepEqual(base.goals,{wt:84,sm:38,bf:20,ab:0.9});assert.equal(base.end,'2026-12-31');
   assert(base.pass.cond.every(x=>x.ok));assert(base.fail.cond.every(x=>!x.ok));assert(base.missing.cond.every(x=>!x.ok));assert.equal(base.pass.cond.length,2);
   assert.deepEqual(Object.values(base.today).map(rows=>rows.reduce((n,r)=>n+r.sets,0)),[10,11,10,11,10,12]);

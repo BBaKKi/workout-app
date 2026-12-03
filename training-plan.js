@@ -26,32 +26,53 @@
   'Push B':{'paramount-triceps':['cable-overhead',2,10,15]},
   'Legs B':{'forward-leg-extension':['booty-loaded-back-extension',2,10,15]}
  };
+ const equipmentChanges={
+  'Push B':{'db-lateral':['standing-lateral-raise-machine',3,12,20]},
+  'Pull B':{'cybex-arm-curl':['cable-curl',2,10,15]}
+ };
  const priorItems=buildItems(false),novemberItems=buildItems(true);
- const balancedItems=Object.fromEntries(cycle.map(day=>[day,novemberItems[day].map(row=>{
-  const replacement=Object.entries(balanceChanges[day]||{}).find(([old])=>station(old)===row[0])?.[1];
-  return replacement?[station(replacement[0]),...replacement.slice(1)]:[...row];
+ const applyChanges=(base,edits)=>Object.fromEntries(cycle.map(day=>[day,base[day].map(row=>{
+  const replacement=Object.entries(edits[day]||{}).find(([old])=>station(old)===row[0])?.[1];
+  return replacement?[station(replacement[0]),...replacement.slice(1)]:row;
  })]));
+ const balancedItems=applyChanges(novemberItems,balanceChanges);
  const inOrder=(rows,ids)=>ids.map(id=>rows.find(row=>row[0]===station(id)));
  balancedItems['Legs B']=inOrder(balancedItems['Legs B'],['cybex-45-legpress','booty-loaded-back-extension','lexco-masterpro-curl','booty-hip-thrust','cable-crunch']);
- const items={...balancedItems,
+ const orderedItems={...balancedItems,
   'Pull B':inOrder(balancedItems['Pull B'],['hammer-iso-high-row','cable-rear','gym80-pullover','cybex-arm-curl']),
   'Legs B':inOrder(balancedItems['Legs B'],['cybex-45-legpress','booty-hip-thrust','booty-loaded-back-extension','lexco-masterpro-curl','cable-crunch'])
  };
+ const equipmentItems=applyChanges(orderedItems,equipmentChanges);
+ const crunch=station('cable-crunch');
+ const crunchRow=equipmentItems['Legs B'].find(([name])=>name===crunch);
+ const items={...equipmentItems,
+  'Push A':[...equipmentItems['Push A'],crunchRow],
+  'Legs B':equipmentItems['Legs B'].filter(([name])=>name!==crunch)
+ };
+ function keepCrunchOnLegDay(plan){
+  const leg=plan?.['Legs B'];
+  if(!leg||leg.add?.includes(crunch))return false;
+  const cfg=leg.config?.[crunch];
+  // The editor also saves unchanged rows. Only an intentional leg-day choice pins this slot.
+  return leg.rm?.includes(crunch)||Object.hasOwn(leg.swap||{},crunch)||
+   ['sets','min','max'].some((key,i)=>Number.isFinite(cfg?.[key])&&cfg[key]!==crunchRow[i+1]);
+ }
  const isPrior=date=>date&&date<firstRevisionDate;
  const isBalanced=date=>!date||date>=balanceDate;
- const itemsAt=date=>{
+ const itemsAt=(date,plan)=>{
   if(isPrior(date))return priorItems;
   if(!isBalanced(date))return novemberItems;
-  return date&&date<revisionDate?balancedItems:items;
+  if(date&&date<revisionDate)return balancedItems;
+  return keepCrunchOnLegDay(plan)?equipmentItems:items;
  };
  const focus={'Push A':'가슴·측면 어깨 · 푸시다운','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 오버헤드 삼두','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
  const lib=window.EXERCISE_LIBRARY||[];
  const canonical=n=>{const e=lib.find(e=>e.name===n)||lib.find(e=>(e.aka||[]).includes(n));return e?e.name:n;};
  // The declared day sequence is the training order; library priority is only explanatory.
  const makeDefaults=rows=>Object.fromEntries(cycle.map(day=>[day,Object.fromEntries(rows[day].map(x=>[x[0],{sets:x[1],min:x[2],max:x[3]}]))]));
- const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,items].map(rows=>[rows,makeDefaults(rows)]));
- const defaultsAt=date=>dosesByRevision.get(itemsAt(date));
- const defaults=defaultsAt(),novemberDefaults=dosesByRevision.get(novemberItems),priorDefaults=dosesByRevision.get(priorItems);
+ const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,items].map(rows=>[rows,makeDefaults(rows)]));
+ const defaultsAt=(date,plan)=>dosesByRevision.get(itemsAt(date,plan));
+ const defaults=defaultsAt();
  const config={start:'2026-10-12',end:'2026-12-31',weightMin:83.5,weightMax:84.5};
  try{const c=JSON.parse(localStorage.getItem('training_config_v1')||'null');if(c&&/^\d{4}-\d{2}-\d{2}$/.test(c.start)&&/^\d{4}-\d{2}-\d{2}$/.test(c.end)&&c.end>c.start&&Number.isFinite(c.weightMin)&&Number.isFinite(c.weightMax)&&c.weightMin>=20&&c.weightMax<=300&&c.weightMax>c.weightMin)Object.assign(config,c);}catch(_){}
  // Old weight bounds remain transport-compatible but no longer drive goals or pass/fail.
@@ -61,13 +82,32 @@
   'Push B':{[station('pec-deck-fly')]:station('decline-chest-fly')},
   'Legs B':{[station('booty-hip-thrust')]:station('barbell-rdl')}
  };
- const revisionSlots=Object.fromEntries(Object.entries(changes).map(([day,rows])=>[day,Object.fromEntries(Object.entries(rows).map(([old,[next]])=>[station(next),station(old)]))]));
- const balanceSlots=Object.fromEntries(Object.entries(balanceChanges).map(([day,rows])=>[day,Object.fromEntries(Object.entries(rows).map(([old,[next]])=>[station(next),station(old)]))]));
- const P=window.TRAINING_PLAN={version:revisionDate+'.allday',revisionDate,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const aliasesFor=edits=>Object.fromEntries(Object.entries(edits).map(([day,rows])=>[day,Object.fromEntries(Object.entries(rows).map(([old,[next]])=>[station(next),station(old)]))]));
+ const equipmentSlots=aliasesFor(equipmentChanges);
+ const revisions=[
+  {date:revisionDate,slots:equipmentSlots,before:dosesByRevision.get(balancedItems)},
+  {date:balanceDate,slots:aliasesFor(balanceChanges),before:dosesByRevision.get(novemberItems)},
+  {date:firstRevisionDate,slots:aliasesFor(changes),before:dosesByRevision.get(priorItems)},
+  {slots:previousSlots}
+ ];
+ function slotHistory(day,original,date){
+  let name=original;
+  const history=[];
+  const keepTuned=(!date||date>=revisionDate)&&!!equipmentSlots[day]?.[original];
+  for(const revision of revisions){
+   if(date&&revision.date&&date<revision.date)continue;
+   const prior=revision.slots[day]?.[name];
+   if(!prior)continue;
+   name=prior;
+   if(name!==original&&!history.some(row=>row.name===name))history.push({name,dose:revision.before?.[day]?.[name],keepTuned});
+  }
+  return history;
+ }
+ const P=window.TRAINING_PLAN={version:revisionDate+'.allday.2',revisionDate,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
-  exercisesFor(day,date){return date<equipmentDate?[]:(itemsAt(date)[day]||[]).map(x=>x[0]);},
-  defaultsFor(day,date){return defaultsAt(date)[day];},
+  exercisesFor(day,date,plan){return date<equipmentDate?[]:(itemsAt(date,plan)[day]||[]).map(x=>x[0]);},
+  defaultsFor(day,date,plan){return defaultsAt(date,plan)[day];},
   cardio:{sessions:3,min:20,max:25},
   preparation(day){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],
@@ -87,15 +127,12 @@
   ]:[]);},
   cardioHint(day){return (/^Legs/.test(day)?'하체 날은 웨이트 우선. 추가 유산소는 필수가 아니며 가벼운 걷기 정도로 마칩니다. ':'상체 운동 후 주 '+this.cardio.sessions+'회, 회당 '+this.cardio.min+'–'+this.cardio.max+'분부터 시작하세요. ')+
    '문장으로 대화 가능한 강도. 걷기는 경사 0–3%부터 조절하고, 종아리가 먼저 지치면 경사를 낮추거나 낮은 저항의 자전거로 바꾸세요.';},
-  previousSlot(day,name,date){return (isBalanced(date)&&balanceSlots[day]?.[name])||(!isPrior(date)&&revisionSlots[day]?.[name])||previousSlots[day]?.[name];},
-  replacedDose(day,name,date){
-   if(isBalanced(date)&&balanceSlots[day]?.[name])return novemberDefaults[day][balanceSlots[day][name]];
-   return !isPrior(date)&&revisionSlots[day]?.[name]?priorDefaults[day][revisionSlots[day][name]]:null;
-  },
+  slotHistory,
+  previousSlot(day,name,date){return slotHistory(day,name,date)[0]?.name;},
+  replacedDose(day,name,date){return slotHistory(day,name,date)[0]?.dose||null;},
   currentSlot(day,name){
-   // Overhead -> machine -> overhead spans two revisions; a current slot must never map backwards.
    if(items[day]?.some(row=>row[0]===name))return name;
-   return Object.entries({...previousSlots[day],...revisionSlots[day],...balanceSlots[day]}).find(([next,old])=>old===name&&items[day]?.some(row=>row[0]===next))?.[0]||name;
+   return items[day]?.find(([current])=>slotHistory(day,current).some(old=>old.name===name))?.[0]||name;
   },
   prescription(name,day,date){if(date<equipmentDate)return null;const cn=canonical(name);
    const rows=itemsAt(date);

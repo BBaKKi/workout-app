@@ -62,17 +62,18 @@
           snapshot.rows.push({original:c.name, name:c.name, index:snapshot.rows.length, ...defaults, baseSets:defaults.sets, ...AppFeatures.priority(c.name)});
         }
         if (permanent) {
-          const previous=TRAINING_PLAN.previousSlot(c.day,c.name);
-          plan.rm = (plan.rm || []).filter(n => n !== c.name && n !== previous);
-          if (!TRAINING_PLAN.exercisesFor(c.day,c.date).includes(c.name) && !(plan.add || []).includes(c.name)) (plan.add ||= []).push(c.name);
+          const previous=TRAINING_PLAN.slotHistory(c.day,c.name);
+          plan.rm = (plan.rm || []).filter(n => n !== c.name && !previous.some(old => old.name === n));
+          if (!TRAINING_PLAN.exercisesFor(c.day,undefined,ExLog.plan).includes(c.name) && !(plan.add || []).includes(c.name)) (plan.add ||= []).push(c.name);
         }
         AppFeatures.selected[c.day] = c.name;
       } else {
         const row = snapshot.rows.find(r => r.original === c.original);
         if (row) row.skipped = true;
         if (permanent) {
-          const original=(plan.add||[]).includes(c.original)?c.original:TRAINING_PLAN.currentSlot(c.day,c.original);
-          if (TRAINING_PLAN.exercises[c.day]?.includes(original)) { if (!(plan.rm || []).includes(original)) (plan.rm ||= []).push(original); }
+          const added=(plan.add||[]).includes(c.original);
+          const original=added?c.original:TRAINING_PLAN.currentSlot(c.day,c.original);
+          if (!added||TRAINING_PLAN.exercises[c.day]?.includes(original)) { if (!(plan.rm || []).includes(original)) (plan.rm ||= []).push(original); }
           else plan.add = (plan.add || []).filter(n => n !== c.original);
         }
       }
