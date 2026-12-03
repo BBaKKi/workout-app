@@ -48,7 +48,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   await p.locator('.lib-add').click();await p.locator('#routine-change-today').click();
   await p.locator('.lbl-w').click();
   assert.equal(await p.locator('.day-panel:visible .af-current .ex-log').getAttribute('data-exname'),names[0]);
-  assert.deepEqual(await p.locator('.day-panel:visible .af-current .workout-cues dd').allTextContents(),await p.evaluate(n=>Object.values(GymInventory.find(n).workoutCues),names[0]));
+  assert.deepEqual(await p.locator('.day-panel:visible .af-current .workout-cues dd').allTextContents(),await p.evaluate(n=>{const c=GymInventory.find(n).workoutCues;return [c.contact,c.move,c.feel,c.adjust];},names[0]));
   await p.locator('.day-panel:visible .af-current .ex-log-add-btn').click();
   await p.locator('.day-panel:visible .af-current .wl-kg-input').fill('20');await p.locator('.day-panel:visible .af-current .wl-rp-input').fill('10');
   await p.locator('.day-panel:visible .af-current .wl-confirm-btn').click();

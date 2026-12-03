@@ -92,7 +92,7 @@ details.af-card {padding:0 18px}details.af-card>summary {min-height:56px;padding
 .workout-cues>div+div {border-top:1px solid var(--ui-border)}
 .workout-cues dt {font-size:12px;font-weight:700;color:var(--ui-muted)}
 .workout-cues dd {margin:0;font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
-.workout-cues>div:first-child :is(dt,dd) {color:var(--ui-accent);font-weight:700}
+.workout-cues>.workout-range :is(dt,dd) {color:var(--ui-accent);font-weight:700}
 .workout-guide-link {display:block;min-height:44px;margin-left:auto;padding:6px 0;border:0;background:transparent;color:var(--ui-accent);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .coach-action {margin:0 0 14px;min-width:0}.coach-action h4 {font-size:13px;font-weight:750;color:var(--ui-text);margin:0 0 10px}
 .coach-action dl {margin:0;border:1px solid var(--ui-border);border-radius:10px;overflow:hidden;background:#fff}

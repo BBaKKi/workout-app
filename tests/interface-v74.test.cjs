@@ -64,7 +64,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert(await p.locator('.rest-mini').isVisible());
   await p.locator('.af-current .wl-cancel-btn').click();
   const cues=p.locator('.af-current .workout-cues');
-  assert.deepEqual(await cues.locator('dd:visible').allTextContents(),await p.evaluate(n=>Object.values(ExLog.libByName(n).workoutCues),name));
+  assert.deepEqual(await cues.locator('dd:visible').allTextContents(),await p.evaluate(n=>{const c=ExLog.libByName(n).workoutCues;return [c.contact,c.move,c.feel,c.adjust];},name));
   await p.locator('.af-current .workout-guide-link').click();await p.clock.runFor(100);
   await p.locator('.lib-card[open] .exercise-guide>summary').click();
   await p.locator('.lib-card[open] .coach-group').nth(1).locator('summary').click();

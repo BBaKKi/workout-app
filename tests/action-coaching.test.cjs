@@ -23,15 +23,22 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   const workoutGuides=await p.evaluate(()=>EXERCISE_LIBRARY.map(e=>{
    const card=document.createElement('div');card.innerHTML=ExerciseCoaching.workoutHTML(e);
    return {id:e.id,labels:[...card.querySelectorAll('dt')].map(el=>el.textContent),text:[...card.querySelectorAll('dd')].map(el=>el.textContent),
-    expected:[e.workoutCues.feel,e.workoutCues.contact,e.workoutCues.move],linked:card.querySelector('[data-guide]')?.dataset.guide===e.name,
+    expected:[e.workoutCues.contact,e.workoutCues.move,e.workoutCues.feel,e.workoutCues.adjust],linked:card.querySelector('[data-guide]')?.dataset.guide===e.name,
     notice:card.querySelector('.coach-notice')?.textContent,details:card.querySelectorAll('details').length};
   }));
   for(const g of workoutGuides){
-   assert.deepEqual(g.labels,['자극점','그립·지지','동작'],g.id);
+   assert.deepEqual(g.labels,['시작 자세','왕복 범위','자극점','흐트러지면'],g.id);
    assert.deepEqual(g.text,g.expected,g.id);
    assert(g.text.every(cue=>cue.trim()&&cue.length<=70),g.id);
    assert(g.linked,g.id);assert.equal(g.details,0,g.id);
   }
+  assert.equal(new Set(workoutGuides.map(g=>g.text[3])).size,workoutGuides.length,'each exercise needs its own correction');
+  const cardFor=id=>workoutGuides.find(g=>g.id===id).text;
+  const [pressStart,pressRange,,pressCorrection]=cardFor('cybex-45-legpress');
+  assert.match(pressStart,/등받이/);assert.match(pressRange,/골반.*밀어/);assert.match(pressCorrection,/뒤꿈치.*직전/);
+  const [,flyRange,flyTarget,flyCorrection]=cardFor('cable-rear');
+  assert.match(flyRange,/양옆.*가슴 앞/);assert.match(flyTarget,/어깨 뒤/);assert.match(flyCorrection,/팔꿈치.*등 가운데/);
+  assert.match(cardFor('newtech-assisted-pullup')[3],/보조량을 늘려/);
   assert.match(workoutGuides.find(g=>g.id==='cybex-arm-curl').notice,/직원.*확인/);
   await p.locator('.lbl-l').click();await p.waitForFunction(()=>document.querySelectorAll('.lib-card').length===88);
   for(const cat of ['push','pull','legs','core','small']){
@@ -67,7 +74,14 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   // Open the exact guide from a workout, even with a different catalog filter active.
   await p.locator('.lbl-w').click();
   const current=p.locator('.day-panel:visible .af-current'),name=await current.locator('.ex-nm').textContent();
-  assert.deepEqual(await current.locator('.workout-cues dt:visible').allTextContents(),['자극점','그립·지지','동작']);
+  assert.deepEqual(await current.locator('.workout-cues dt:visible').allTextContents(),['시작 자세','왕복 범위','자극점','흐트러지면']);
+  assert.equal(await current.locator('.workout-range dt').textContent(),'왕복 범위');
+  for(const width of [320,390,768,1200]){
+   await p.setViewportSize({width,height:844});
+   assert.equal(await current.locator('.workout-cues dd:visible').count(),4);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'workout at '+width);
+  }
+  await p.setViewportSize({width:390,height:844});
   assert.equal(await current.locator('.coach-action,.exercise-guide').count(),0);
   await current.locator('.workout-guide-link').click();await p.clock.runFor(100);
   assert(await p.locator('#tl').isChecked());
@@ -93,12 +107,13 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert(!escaped.includes('<img'));assert(!escaped.includes('<script>'));assert(escaped.includes('&lt;img'));
   const escapedCues=await p.evaluate(()=>{
    const e=structuredClone(EXERCISE_LIBRARY.find(e=>e.id==='cybex-arm-curl'));
-   e.workoutCues.feel='<b>cue</b>';e.executionNotice.workoutText='<i>notice</i>';e.name='" onclick="oops';
+   for(const key of Object.keys(e.workoutCues))e.workoutCues[key]='<b>'+key+'</b>';
+   e.executionNotice.workoutText='<i>notice</i>';e.name='" onclick="oops';
    const box=document.createElement('div');box.innerHTML=ExerciseCoaching.workoutHTML(e);
-   return [box.querySelector('dd').textContent,box.querySelector('.coach-notice').textContent,box.querySelector('button').dataset.guide,box.querySelectorAll('dd b,aside i').length];
+   return [[...box.querySelectorAll('dd')].map(el=>el.textContent),box.querySelector('.coach-notice').textContent,box.querySelector('button').dataset.guide,box.querySelectorAll('dd b,aside i').length];
   });
-  assert.deepEqual(escapedCues,['<b>cue</b>','<i>notice</i>','" onclick="oops',0]);
+  assert.deepEqual(escapedCues,[['<b>contact</b>','<b>move</b>','<b>feel</b>','<b>adjust</b>'],'<i>notice</i>','" onclick="oops',0]);
   assert.deepEqual(errors,[]);
-  console.log('PASS: 88 three-cue workout cards and detailed catalog guides, exact guide navigation, Cybex label warning, unchanged records/plans, 320–1200px and escaped content');
+  console.log('PASS: 88 workout cards with starting position, range, target and correction and detailed catalog guides, exact guide navigation, Cybex label warning, unchanged records/plans, 320–1200px and escaped content');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
