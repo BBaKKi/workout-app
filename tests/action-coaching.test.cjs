@@ -20,6 +20,19 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    assert(!/coach-stop|coach-safety|날카로운 통증·저림/.test(e.html),e.id+' repeats generic advice');
    assert(e.html.indexOf('coach-action')<e.html.indexOf('<details class="exercise-guide"'));
   }
+  const workoutGuides=await p.evaluate(()=>EXERCISE_LIBRARY.map(e=>{
+   const card=document.createElement('div');card.innerHTML=ExerciseCoaching.workoutHTML(e);
+   return {id:e.id,labels:[...card.querySelectorAll('dt')].map(el=>el.textContent),text:[...card.querySelectorAll('dd')].map(el=>el.textContent),
+    expected:[e.workoutCues.feel,e.workoutCues.contact,e.workoutCues.move],linked:card.querySelector('[data-guide]')?.dataset.guide===e.name,
+    notice:card.querySelector('.coach-notice')?.textContent,details:card.querySelectorAll('details').length};
+  }));
+  for(const g of workoutGuides){
+   assert.deepEqual(g.labels,['자극점','그립·지지','동작'],g.id);
+   assert.deepEqual(g.text,g.expected,g.id);
+   assert(g.text.every(cue=>cue.trim()&&cue.length<=70),g.id);
+   assert(g.linked,g.id);assert.equal(g.details,0,g.id);
+  }
+  assert.match(workoutGuides.find(g=>g.id==='cybex-arm-curl').notice,/직원.*확인/);
   await p.locator('.lbl-l').click();await p.waitForFunction(()=>document.querySelectorAll('.lib-card').length===88);
   for(const cat of ['push','pull','legs','core','small']){
    await p.locator('.lib-chip[data-c='+cat+']').click();
@@ -51,8 +64,16 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.equal(await p.locator('.lib-chip[data-c=all]').getAttribute('aria-pressed'),'true');
   await p.locator('.library-filter-panel>summary').click();await p.locator('#library-equipment').selectOption('Cybex');
   await p.locator('.lib-chip[data-c=small]').click();assert.deepEqual(await p.evaluate(()=>LibApp._items.map(e=>e.id).sort()),['cybex-arm-curl','cybex-triceps-arm-extension']);
-  // Both workout cards and library cards use the same six-cue renderer.
-  await p.locator('.lbl-w').click();assert.equal(await p.locator('.af-current .coach-action-row').count(),6);
+  // Open the exact guide from a workout, even with a different catalog filter active.
+  await p.locator('.lbl-w').click();
+  const current=p.locator('.day-panel:visible .af-current'),name=await current.locator('.ex-nm').textContent();
+  assert.deepEqual(await current.locator('.workout-cues dt:visible').allTextContents(),['자극점','그립·지지','동작']);
+  assert.equal(await current.locator('.coach-action,.exercise-guide').count(),0);
+  await current.locator('.workout-guide-link').click();await p.clock.runFor(100);
+  assert(await p.locator('#tl').isChecked());
+  assert.equal(await p.locator('.lib-card[open]').evaluate(el=>LibApp._items[+el.dataset.i].name),name);
+  assert.equal(await p.locator('.lib-card[open] .coach-action-row:visible').count(),6);
+  await p.locator('.lbl-w').click();assert.equal(await current.locator('.ex-nm').textContent(),name);
   await p.locator('.lbl-l').click();await p.clock.runFor(100);
   for(const id of ['lexco-masterpro-curl','cybex-arm-curl','cybex-triceps-arm-extension','newtech-cable-row','hammer-front-lat','cybex-hack','newtech-assisted-dip','db-lateral','pec-deck-fly','rear-delt-fly-machine','standing-lateral-raise-machine','gymleco-incline-fly']){
    await p.evaluate(id=>LibApp.goto(EXERCISE_LIBRARY.find(e=>e.id===id).name),id);
@@ -70,7 +91,14 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   for(const cue of ['회전축','허벅지','엉덩이가 앞으로 밀리면 중량'])assert(JSON.stringify(seated.execution).includes(cue));
   const escaped=await p.evaluate(()=>{const e=structuredClone(EXERCISE_LIBRARY.find(e=>e.id==='cybex-arm-curl'));e.execution.grip='<img src=x onerror=alert(1)>';e.executionNotice.text='<script>bad()</script>';e.coaching.corrections=[{sign:'<img src=x>',fix:'<script>bad()</script>'}];return ExerciseCoaching.html(e);});
   assert(!escaped.includes('<img'));assert(!escaped.includes('<script>'));assert(escaped.includes('&lt;img'));
+  const escapedCues=await p.evaluate(()=>{
+   const e=structuredClone(EXERCISE_LIBRARY.find(e=>e.id==='cybex-arm-curl'));
+   e.workoutCues.feel='<b>cue</b>';e.executionNotice.workoutText='<i>notice</i>';e.name='" onclick="oops';
+   const box=document.createElement('div');box.innerHTML=ExerciseCoaching.workoutHTML(e);
+   return [box.querySelector('dd').textContent,box.querySelector('.coach-notice').textContent,box.querySelector('button').dataset.guide,box.querySelectorAll('dd b,aside i').length];
+  });
+  assert.deepEqual(escapedCues,['<b>cue</b>','<i>notice</i>','" onclick="oops',0]);
   assert.deepEqual(errors,[]);
-  console.log('PASS: 88 practical six-cue guides, specific corrections, collapsed references, 19 overlapping small-muscle entries, Cybex label warning, unchanged records/plans, 320–1200px and escaped content');
+  console.log('PASS: 88 three-cue workout cards and detailed catalog guides, exact guide navigation, Cybex label warning, unchanged records/plans, 320–1200px and escaped content');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
