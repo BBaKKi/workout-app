@@ -16,10 +16,11 @@
    const phase=weight<200?'early':weight<300?'middle':weight<400?'late':'unclassified';
    return {weight,phase,label:{early:'초반',middle:'중반',late:'후반',unclassified:'미분류'}[phase],reason:e?.orderReason||'도감에 없는 직접 입력 종목입니다. 자동 분류를 추정하지 않고 목록 끝에 둡니다.'};
   },
-  defaults(day,original,date=ExLog.date){
-   const fixed=TRAINING_PLAN.mode==='current'&&(TRAINING_PLAN.defaultsFor(day,date,ExLog.plan)?.[original]||TRAINING_PLAN.defaultsFor(day,date)?.[original]);
+  defaults(day,original,date=ExLog.date,legacyReps=false){
+   const fixed=TRAINING_PLAN.mode==='current'&&(TRAINING_PLAN.defaultsFor(day,date,ExLog.plan,legacyReps)?.[original]||TRAINING_PLAN.defaultsFor(day,date,null,legacyReps)?.[original]);
    if(fixed)return {...fixed};
-   const e=ExLog.libByName(original), m=String(e?.sets||'').match(/(\d+)\s*[×x]\s*(\d+)(?:\s*[–~\-]\s*(\d+))?/);
+   const e=ExLog.libByName(original),old=legacyReps||date<TRAINING_PLAN.repDate;
+   const m=String((old&&e?.legacySets)||e?.sets||'').match(/(\d+)\s*[×x]\s*(\d+)(?:\s*[–~\-]\s*(\d+))?/);
    return {sets:m?+m[1]:3,min:m?+m[2]:8,max:m?+(m[3]||m[2]):12};
   },
   routine(day,date=ExLog.date){const snap=ExLog.activeData[date]?.routineSnapshots?.[day];return snap?clone(snap.rows).filter(r=>!r.skipped):this.templateRoutine(day,date);},
@@ -32,7 +33,8 @@
     const prior=history.find(old=>Object.hasOwn(swaps,old.name))||history.find(old=>p.config?.[old.name])||history[0];
     const previous=prior?.name,oldDose=prior?.dose,priorCfg=p.config?.[previous],directCfg=p.config?.[original];
     const candidate=Object.hasOwn(swaps,original)?swaps[original]:swaps[previous];
-    const d=this.defaults(day,original,date),keys=['sets','min','max'];
+    // Resolve old slot migrations against their original doses before applying this movement's new range.
+    const d=this.defaults(day,original,date,true),keys=['sets','min','max'];
     // An editor save also persists untouched defaults. An intentionally tuned machine can keep its own dose.
     const differentDose=oldDose&&keys.some(k=>oldDose[k]!==d[k]);
     const tunedOld=oldDose&&(differentDose||prior?.keepTuned)&&priorCfg&&keys.some(k=>Number.isFinite(priorCfg[k])&&priorCfg[k]!==oldDose[k]);
@@ -41,8 +43,11 @@
     if(removed.includes(original)||history.some(old=>removed.includes(old.name))||seen.has(name))return null;seen.add(name);
     if(differentDose&&name!==original)Object.assign(d,oldDose);
     const cfg=directCfg||((!differentDose||name!==original||(candidate===original&&tunedOld))&&priorCfg)||p.config?.[name]||{};
-    // Old per-day config.weight values were manual slot numbers; ignore them without deleting data.
+    const matches=range=>range&&['min','max'].every(k=>!Number.isFinite(cfg[k])||cfg[k]===range[k]);
+    const followDefault=!cfg.repEdited&&(matches(d)||matches(TRAINING_PLAN.repsFor(original,date)));
+    // A set-only change keeps the user's set count while still picking up the new reps.
     keys.forEach(k=>{if(Number.isFinite(cfg[k]))d[k]=cfg[k];});
+    if(followDefault)Object.assign(d,TRAINING_PLAN.repsFor(name,date));
     return {original,name,index,...d,...this.priority(name),baseSets:d.sets,sets:d.sets};
    }).filter(Boolean);
   },
@@ -81,7 +86,8 @@
    for(const el of document.querySelectorAll('#edit-rows .af-edit-row')){
     const row=this.editorRows[+el.dataset.row], v=Object.fromEntries([...el.querySelectorAll('input')].map(inp=>[inp.name,inp.value===''?NaN:Number(inp.value)]));
     if(!Object.values(v).every(Number.isFinite)||!Number.isInteger(v.sets)||v.sets<1||v.sets>20||!Number.isInteger(v.min)||!Number.isInteger(v.max)||v.min<1||v.max<v.min||v.max>1000){$('#edit-error').textContent='세트는 1–20, 반복은 1–1000 범위로 입력하세요. 최대 반복은 최소 이상이어야 합니다.';return false;}
-    config[row.original]={...(config[row.original]||{}),...v};
+    const cfg=config[row.original]={...(config[row.original]||{}),...v};
+    if(ExLog.date>=TRAINING_PLAN.repDate&&(v.min!==row.min||v.max!==row.max))cfg.repEdited=true;
    }
    ExLog.planFor(this.editorDay).config=config;await ExLog.savePlan();
    document.querySelectorAll('.day-panel').forEach(p=>this.sort(p));ExLog.injectTargets();ExLog.refresh();$('#routine-editor').close();this.announce('루틴 목표를 저장했어요.');return true;

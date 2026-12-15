@@ -91,6 +91,10 @@ details.af-card {padding:0 18px}details.af-card>summary {min-height:56px;padding
 .coach-progression {display:flex;align-items:baseline;gap:8px;color:var(--ui-text);font-size:13px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;padding:9px 0;border-top:1px solid var(--ui-border)}
 .coach-progression b {color:#14604c;font-size:12px;min-width:4.9em;white-space:nowrap}
 .ex-week-target b,.target-note p {word-break:keep-all;overflow-wrap:anywhere}
+.wt-rep-plan {margin-top:5px;line-height:1.8;font-weight:650;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.wt-rep-plan span {display:inline-block;min-width:1.7em;text-align:center;border-radius:5px;font-size:13px}
+.wt-rep-plan [aria-current="step"],.wl-rep-chip.rep-goal {background:var(--ui-accent);color:white;border-color:transparent}
+.ex-log-input:has(.rep-goal) .ex-log-sn {text-align:left;color:var(--ui-accent);font-weight:700}
 .lib-body .coach-progression {border:0;padding:10px 12px;background:#eff9f5;border-radius:8px}
 .workout-cues {margin:0;color:var(--ui-text)}
 .workout-cues>div {display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:8px 0;align-items:baseline}

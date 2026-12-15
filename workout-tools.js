@@ -50,7 +50,12 @@
    const c=this.swap;if(!c||c.date!==ExLog.date){$('#swap-scope').close();return;}
    if(AppFeatures.routine(c.day).some(r=>r.name===c.name&&r.original!==c.original)){$('#swap-error').textContent='이미 이 날짜의 루틴에 있는 운동입니다.';return;}
    const snap=this.capture(c.day),s=ExLog.session();s.dayOverrides||={};s.dayOverrides[c.day]||={};s.dayOverrides[c.day][c.original]=c.name;
-   snap.rows=snap.rows.map(r=>r.original===c.original?{...r,name:c.name,...AppFeatures.priority(c.name)}:r).sort((a,b)=>a.index-b.index);
+   snap.rows=snap.rows.map(r=>{
+    if(r.original!==c.original)return r;
+    const from=TRAINING_PLAN.repsFor(r.name,c.date);
+    const useDefault=from&&from.min===r.min&&from.max===r.max&&!ExLog.plan[c.day]?.config?.[c.original]?.repEdited;
+    return {...r,name:c.name,...(useDefault?TRAINING_PLAN.repsFor(c.name,c.date):{}),...AppFeatures.priority(c.name)};
+   }).sort((a,b)=>a.index-b.index);
    this.touch(c.date);
    if(scope==='permanent'){const p=ExLog.planFor(c.day),original=(p.add||[]).includes(c.original)?c.original:TRAINING_PLAN.currentSlot(c.day,c.original);(p.swap||={})[original]=c.name;await ExLog.savePlan();}
    AppFeatures.selected[c.day]=c.name;$('#swap-scope').close();ExLog.refresh();ExLog.injectTargets();this.remember();

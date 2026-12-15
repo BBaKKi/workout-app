@@ -20,12 +20,54 @@ test('historical templates remain stable between revision dates',()=>{
  assert.deepEqual(all('2026-10-19'),all('2026-11-01'));
  assert.deepEqual(all('2026-11-02'),all('2026-11-16'));
  assert.deepEqual(all('2026-11-17'),all('2026-12-02'));
- assert.deepEqual(all('2026-12-03'),all('2026-12-31'));
+ assert.deepEqual(all('2026-12-03'),all('2026-12-15'));
+ assert.deepEqual(all('2026-12-16'),all('2026-12-31'));
  assert.deepEqual(all('2026-10-17'),[[],[],[],[],[],[]]);
  assert.equal(c.rows('Push B','2026-11-01').at(-1).name,c.name('cable-overhead'));
  assert.equal(c.rows('Push B','2026-11-16').at(-1).name,c.name('paramount-triceps'));
  assert.equal(c.rows('Push B','2026-11-17').at(-1).name,c.name('cable-overhead'));
  assert(c.rows('Legs B','2026-11-16').some(r=>r.name===c.name('forward-leg-extension')));
+});
+test('December rep review applies to every exercise and leaves order, sets and saved sessions intact',()=>{
+ const c=fixture(),prior='2026-12-15',now='2026-12-16';
+ const expected={
+  'Push A':['8–12','15–20','10–12','10–15'],
+  'Pull A':['8–12','10–12','15–20','10–15'],
+  'Legs A':['8–12','12–15','10–15','15–20'],
+  'Push B':['8–12','15–20','10–12','12–15','10–15'],
+  'Pull B':['8–12','15–20','12–15','12–15'],
+  'Legs B':['10–15','10–15','12–15','12–15']
+ };
+ let total=0;
+ for(const day of c.TRAINING_PLAN.cycle){
+  const before=c.rows(day,prior),after=c.rows(day,now);
+  assert.deepEqual(plain(before.map(r=>[r.name,r.sets])),plain(after.map(r=>[r.name,r.sets])));
+  assert.deepEqual(plain(after.map(r=>r.min+'–'+r.max)),expected[day]);
+  for(const r of after){
+   const p=c.TRAINING_PLAN.prescription(r.name,day,now);
+   assert.deepEqual([p.sets,p.min,p.max],[r.sets,r.min,r.max]);total+=r.sets;
+  }
+  c.ExLog.plan[day]={config:Object.fromEntries(before.map(r=>[r.name,{sets:r.sets,min:r.min,max:r.max}]))};
+  assert.deepEqual(plain(c.rows(day,now)),plain(after),'unchanged editor rows must migrate');
+  c.ExLog.activeData[now]={day,exercises:[],routineSnapshots:{[day]:{rows:plain(before)}}};
+  assert.deepEqual(plain(c.AppFeatures.routine(day,now)),plain(before));
+ }
+ assert.equal(total,63);
+ for(const e of c.GymInventory.available){
+  const r=c.TRAINING_PLAN.repsFor(e.name,now);
+  assert(r.min>0&&r.max>=r.min&&e.sets.endsWith('×'+r.min+'–'+r.max),e.id);
+ }
+ const lateral=c.name('standing-lateral-raise-machine'),curl=c.name('cybex-arm-curl');
+ c.ExLog.plan['Push A'].config[lateral]={sets:2,min:12,max:20,repEdited:true};
+ assert.equal(c.rows('Push A',now)[1].min,12,'a new choice of the former range must stick');
+ c.ExLog.plan['Push A'].config[lateral]={sets:2,min:12,max:20};
+ const tuned=c.rows('Push A',now)[1];assert.deepEqual([tuned.sets,tuned.min,tuned.max],[2,15,20]);
+ c.ExLog.plan['Pull B'].config[curl]={sets:4,min:9,max:14};
+ const custom=c.rows('Pull B',now).at(-1);assert.deepEqual([custom.sets,custom.min,custom.max],[4,9,14]);
+ const tri=c.name('cable-overhead');
+ c.ExLog.plan['Push B'].swap={[tri]:c.name('paramount-triceps')};
+ assert.equal(c.rows('Push B',now).at(-1).min,12);
+ assert.equal(c.rows('Push B',prior).at(-1).min,10);
 });
 test('November balance revision has 64 sets with hinge before knee flexion',()=>{
  const c=fixture();
