@@ -51,10 +51,17 @@
  const decemberWithCrunch={...restoredItems,'Push A':[...decemberItems['Push A'],crunchRow]};
  // Rep targets belong to a movement. Set count and exercise order still belong to the slot.
  const repDate='2026-12-16';
- const repRanges=new Map(window.EXERCISE_LIBRARY.map(e=>{
-  const range=e.sets.match(/×\s*(\d+)(?:[–~-](\d+))?/);
-  return [e.name,{min:Number(range[1]),max:Number(range[2]||range[1])}];
- }));
+ function readRange(sets){
+  const range=sets.match(/×\s*(\d+)(?:[–~-](\d+))?/);
+  return {min:Number(range[1]),max:Number(range[2]||range[1])};
+ }
+ const repRanges=new Map(window.EXERCISE_LIBRARY.map(e=>[e.name,readRange(e.sets)]));
+ // An unchanged editor row saved in 7.6.18 can contain the short-lived narrower range.
+ const previousRanges=new Map(window.EXERCISE_LIBRARY.filter(e=>e.previousSets).map(e=>[e.name,readRange(e.previousSets)]));
+ function wasDefaultRange(name,cfg){
+  const before=previousRanges.get(name);
+  return !!before&&cfg.min===before.min&&cfg.max===before.max;
+ }
  function repsFor(name,date){
   return date&&date<repDate?null:repRanges.get(name);
  }
@@ -121,7 +128,7 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:repDate+'.allday.1',revisionDate,repDate,repsFor,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:repDate+'.allday.2',revisionDate,repDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
   exercisesFor(day,date,plan){return date<equipmentDate?[]:(itemsAt(date,plan,day)[day]||[]).map(x=>x[0]);},

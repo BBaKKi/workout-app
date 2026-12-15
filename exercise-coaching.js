@@ -15,10 +15,10 @@
   const min=p?.min?p.min+'회':'목표 하한',max=p?.max?p.max+'회':'목표 상한';
   if(type==='time')return {label:'시간 우선',text:'자세를 지킬 수 있는 시간부터 조금씩 늘려요.'};
   if(type==='distance')return {label:'거리 우선',text:'같은 무게로 자세가 유지되는 거리를 조금씩 늘려요.'};
-  if(type==='assist')return {label:'반복 후 보조↓',text:cue+' '+all+' '+max+' 달성 후 여유가 생기면 보조를 한 칸 줄여요.'};
-  if(focus==='load'&&type==='normal')return {label:'중량 우선',text:'증량 후에도 '+cue+' '+all+' '+min+' 이상 할 수 있어야 해요.'};
-  const target=p?.max&&p.min===p.max?all+' '+max+'를 안정적으로 채워요.':max+'까지 1회씩 늘려요.';
-  return {label:'반복 우선',text:(type==='bw'?'':'같은 무게로 ')+cue+' '+target};
+  if(type==='assist')return {label:'반복 후 보조↓',text:cue+' '+all+' '+max+' 후 2회 정도 여유가 남으면 보조 감소를 검토해요.'};
+  if(focus==='load'&&type==='normal')return {label:'중량 우선',text:cue+' '+all+' '+min+' 후에도 2회 정도 여유가 남는 무게로 시작해요.'};
+  const target=p?.max&&p.min===p.max?max+' 후에도 2회 정도 여유를 남겨요.':'3회 이상 여유가 있을 때만 '+max+'까지 1회 더 해요.';
+  return {label:'반복 우선',text:cue+' '+target};
  }
  function progressionHTML(e,p,type,catalog=false){
   const rule=progression(e,p,type);
@@ -31,7 +31,7 @@
   threshold(p,type){
    if(!p||!['normal','assist'].includes(type))return '';
    const action=type==='assist'?'보조를 한 칸 줄이고':'무게를 한 단계 올리고';
-   return '같은 무게·범위로 '+p.sets+'세트 × '+p.max+'회를 14일 안에 두 번 연속 채워요. 매번 마지막 세트에 RPE 8 이하(약 2회 여유)를 기록하세요. 통증이나 RPE 8 초과가 없고 회복이 충분하면 '+action+' '+p.min+'회부터 시작해요.';
+   return '같은 무게·범위로 '+p.sets+'세트 × '+p.max+'회를 14일 안에 두 번 연속 마쳤는지 확인해요. 마지막 세트 RPE가 매번 8 이하이고 통증이나 RPE 8 초과가 없으면, 회복 상태에 따라 '+action+' '+p.min+'회부터 여유를 확인해요.';
   },
   get(e){return e?.coaching?{...e.coaching,variant:e.coaching.variant||[]}:null;},
   workoutHTML(e,p,type){

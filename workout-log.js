@@ -688,7 +688,7 @@ const ExLog={
   },
 
   makeLogHtml(){
-    return`<div class="ex-log-top"><span class="ex-log-lbl">세트 기록</span><button class="ex-log-add-btn" onclick="ExLog.startSet(this)">＋ 세트</button></div><div class="ex-log-chips"><span class="ex-log-empty">기록 없음</span></div><div class="ex-log-input" style="display:none"><span class="ex-log-sn"></span><input type="number" class="wl-kg-input" placeholder="kg" step="2.5" inputmode="decimal"><span class="wl-set-x">×</span><input type="number" class="wl-rp-input" placeholder="회" inputmode="numeric" onkeydown="if(event.key==='Enter')ExLog.confirmSet(this)"><select class="wl-rpe-sel" title="마지막 본세트 체감 강도 (선택)"><option value="">마지막 세트 RPE · 선택</option><option value="7">7 · 약 3회 여유</option><option value="7.5">7.5 · 2–3회 여유</option><option value="8">8 · 약 2회 여유</option><option value="8.5">8.5 · 1–2회 여유</option><option value="9">9 · 약 1회 여유</option><option value="9.5">9.5 · 거의 한계</option><option value="10">10 · 추가 반복 불가</option></select><button class="wl-confirm-btn" onclick="ExLog.confirmSet(this)">세트 저장</button><button aria-label="통증 표시" class="wl-pain-btn" onclick="ExLog.togglePainSet(this)" title="이 세트에서 통증 발생 — 확정 전에 눌러두면 함께 저장됩니다">⚠️</button><button aria-label="세트 삭제" class="wl-del-btn" onclick="ExLog.deleteSet(this)" style="display:none" title="이 세트 삭제">🗑</button><button class="wl-cancel-btn" onclick="ExLog.cancelSet(this)">취소</button></div><div class="wl-rep-chips" style="display:none"></div>`;
+    return`<div class="ex-log-top"><span class="ex-log-lbl">세트 기록</span><button class="ex-log-add-btn" onclick="ExLog.startSet(this)">＋ 세트</button></div><div class="ex-log-chips"><span class="ex-log-empty">기록 없음</span></div><div class="ex-log-input" style="display:none"><span class="ex-log-sn"></span><input type="number" class="wl-kg-input" placeholder="kg" step="2.5" inputmode="decimal"><span class="wl-set-x">×</span><input type="number" class="wl-rp-input" placeholder="회" inputmode="numeric" onkeydown="if(event.key==='Enter')ExLog.confirmSet(this)"><select class="wl-rpe-sel" title="이번 본세트 체감 강도 (선택)"><option value="">이번 세트 RPE · 선택</option><option value="7">7 · 약 3회 여유</option><option value="7.5">7.5 · 2–3회 여유</option><option value="8">8 · 약 2회 여유</option><option value="8.5">8.5 · 1–2회 여유</option><option value="9">9 · 약 1회 여유</option><option value="9.5">9.5 · 거의 한계</option><option value="10">10 · 추가 반복 불가</option></select><button class="wl-confirm-btn" onclick="ExLog.confirmSet(this)">세트 저장</button><button aria-label="통증 표시" class="wl-pain-btn" onclick="ExLog.togglePainSet(this)" title="이 세트에서 통증 발생 — 확정 전에 눌러두면 함께 저장됩니다">⚠️</button><button aria-label="세트 삭제" class="wl-del-btn" onclick="ExLog.deleteSet(this)" style="display:none" title="이 세트 삭제">🗑</button><button class="wl-cancel-btn" onclick="ExLog.cancelSet(this)">취소</button></div><div class="wl-rep-chips" style="display:none"></div>`;
   },
 
   injectLogs(){
@@ -920,7 +920,11 @@ const ExLog={
         const center=goal||lastR;
         const choices=goal?[p.min,center-1,center,center+1,cap].filter(x=>x>=p.min&&x<=cap):[center-1,center,center+1,cap];
         const cand=[...new Set(choices.filter(x=>x>0))].sort((a,b)=>a-b);
-        if(sn&&goal)sn.textContent=(working.length+1)+'세트 · '+(sug.up?sug.repLabel+' ':'')+'목표 '+goal+'회';
+        if(sn&&goal){
+          const reference=sug.referenceWeights?.[working.length];
+          const basis=sug.up?sug.repLabel+' ':reference!=null?this._wLbl(_lt,reference)+' 기준 ':'';
+          sn.textContent=(working.length+1)+'세트 · '+basis+'목표 '+goal+'회';
+        }
         chips.innerHTML='<span class="wl-rep-chip-lbl">반복 선택</span>'+cand.map(x=>'<button type="button" class="wl-rep-chip'+(x===goal?' rep-goal':x===cap&&!goal?' cap':'')+'" onclick="ExLog.pickRep(this,'+x+')">'+x+'</button>').join('');
         chips.style.display='flex';
       }
@@ -1676,29 +1680,41 @@ const ExLog={
     const required=prescribed?.sets||2,lastW=sets.at(-1).weight;
     const prior=sets.slice(0,required);
     const same=prior.every(s=>s.weight===prior[0].weight);
-    const repeat=guide?{repGoals:prior.map(s=>Math.min(cap,s.reps)),repLabel:same?'세트별 목표':'지난 중량 기준'}:{};
+    const repeat=guide?{repGoals:prior.map(s=>Math.min(cap,s.reps)),repLabel:same?'세트별 기준':'지난 중량 기준'}:{};
+    if(guide&&!same)repeat.referenceWeights=prior.map(s=>s.weight);
     const hold=(msg,extra={},plan=repeat)=>({html:prevLbl+' → <b>'+msg+'</b>'+note,up:false,cap,...plan,...extra});
     if(sets.some(s=>s.pain)||this.readiness()?.lvl==='low')return hold('증량 보류 · 통증과 회복 상태 확인',{},{});
     if(ago>14)return hold('공백 후 재적응 · 여유 3회 남기는 중량부터',{},start);
     const hardest=Math.max(...sets.map(s=>s.rpe||0));
     const allHit=sets.length>=required&&sets.every(s=>s.reps>=cap&&s.weight===lastW);
+    // RPE is a subjective estimate. A high-effort set limits progression even at the cap.
+    // Preserve each set's own load and reps instead of redistributing work between sets.
+    if(guide&&sets.length>=required&&prior.every(s=>s.reps>=prescribed.min)&&hardest>8){
+      if(prior.some(s=>s.rpe>=9)){
+        const atMin=prior.some(s=>s.rpe>=9&&s.reps<=prescribed.min);
+        const goals=prior.map((s,i)=>s.rpe>=9?Math.max(prescribed.min,repeat.repGoals[i]-1):repeat.repGoals[i]);
+        const adjust=atMin?(lt==='assist'?'보조를 늘려':'부하를 낮춰')+' 2회 정도 여유를 남겨요.':'힘들었던 세트는 1회 먼저 멈춰 보고 여유가 부족하면 부하를 낮춰요.';
+        return hold(adjust,{repGoals:goals,repLabel:atMin?'부하 조절 시':'여유 확보 예시'},{});
+      }
+      return hold('증량 보류 · 자세를 유지하며 2회 정도 여유가 남도록 필요하면 1회 먼저 마쳐요.');
+    }
     if(!allHit){
       if(!prescribed)return hold(this._wLbl(lt,lastW)+'로 '+cap+'회 채우기',{fillW:lastW});
       if(prior.some(s=>s.reps<prescribed.min))return hold((lt==='assist'?'보조를 늘려':'무게를 낮춰')+' 매 세트 '+prescribed.min+'회부터 안정시키세요.',{},start);
       if(sets.length<required)return hold('증량 보류 · 여유 있게 '+required+'세트를 마칠 수 있는 부하부터 찾아요.',{},start);
-      // If an easy first set was much shorter than later ones, distribute the work
-      // evenly at the same load without raising the total number of repetitions.
-      if(guide&&same&&prior[0].rpe>0&&prior[0].rpe<8&&hardest<=8.5&&prior.at(-1).reps-prior[0].reps>=3){
-        const even=Math.floor(repeat.repGoals.reduce((sum,n)=>sum+n,0)/required);
-        return hold('같은 무게로 앞뒤 세트의 횟수를 고르게 맞춰요.',{repGoals:Array(required).fill(even)});
+      // Adding one rep should still leave roughly two reps in reserve.
+      // A missing rating (including zero) provides no evidence of spare reps.
+      const i=prior.findIndex(s=>s.reps<cap&&s.rpe>0&&s.rpe<=7);
+      if(i<0){
+        const below=prior.filter(s=>s.reps<cap);
+        if(!below.length)return hold(same?'예정 세트만 같은 조건으로 다시 확인해요.':'세트마다 무게가 달라요. 지난 각 세트의 무게와 횟수를 기준으로 해요.');
+        if(below.some(s=>!(s.rpe>0)))return hold('RPE 미입력 · 지난 횟수를 참고해 2회 정도 여유를 남기고 강도를 기록해요.');
+        return hold('지난 횟수 유지 · 오늘 같은 자세로 3회 이상 더 할 수 있으면 한 세트만 1회 더 해요.');
       }
-      // A heavier last set is not a prescription to repeat it across every set.
-      const i=prior.findIndex(s=>s.reps<cap);
-      if(i<0)return hold(same?'예정 세트만 같은 조건으로 다시 확인해요.':'세트마다 무게가 달라요. 무게와 횟수를 유지해요.');
       const s=sets[i],label=(i+1)+'세트째 '+this._wLbl(lt,s.weight);
-      if(hardest>8)return hold(label+' × '+s.reps+'회 유지 · 2회 여유가 생기면 1회 추가');
+      if(hardest>8)return hold('지난 횟수 유지 · 2회 정도 여유를 남겨요.');
       if(guide)repeat.repGoals[i]=s.reps+1;
-      return hold(label+' × '+(s.reps+1)+'회 목표 · 자세와 2회 여유가 유지될 때만',
+      return hold(label+' × '+(s.reps+1)+'회 검토 · 마친 뒤에도 자세와 2회 여유가 유지될 때만',
         sets.every(st=>st.weight===lastW)?{fillW:lastW,nextReps:s.reps+1}:{});
     }
     if(TRAINING_PLAN.mode==='current'&&(lt==='normal'||lt==='assist')){
@@ -1724,7 +1740,8 @@ const ExLog={
       const nw=Math.max(0,Math.round((lastW-nx.step)*100)/100);
       return{html:prevLbl+' → <b>보조 '+nw+'kg으로 줄이기 검토'+restart+'</b>'+note,up:true,nextW:nw,...reset};
     }
-    if(lastW>0&&nx.add/lastW>0.25)return hold('한 단계가 약 +'+Math.round(nx.add/lastW*100)+'%예요. 현재 무게로 반복과 자세를 안정시키세요.');
+    // This limit applies to an estimated external load step, not to assisted machine settings.
+    if(lastW>0&&nx.add/lastW>(guide&&lt==='normal'?0.10:0.25))return hold('한 단계가 약 +'+Math.round(nx.add/lastW*100)+'%예요. 더 작은 단위가 없으면 현재 무게를 유지해요.');
     return{html:prevLbl+' → <b>'+this._wLbl(lt,nx.w)+' 검토'+restart+'</b> <span class="wt-var">한 단계 약 '+nx.step+'kg</span>'+note,up:true,nextW:nx.w,...reset};
   },
   // ── 기본무게: 종목별 장비 자체 무게(바벨 20kg, 스미스 바, 머신 캐리지 등)를 등록하면
