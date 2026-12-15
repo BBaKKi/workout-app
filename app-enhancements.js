@@ -44,7 +44,8 @@
     if(differentDose&&name!==original)Object.assign(d,oldDose);
     const cfg=directCfg||((!differentDose||name!==original||(candidate===original&&tunedOld))&&priorCfg)||p.config?.[name]||{};
     const matches=range=>range&&['min','max'].every(k=>!Number.isFinite(cfg[k])||cfg[k]===range[k]);
-    const followDefault=!cfg.repEdited&&(matches(d)||matches(TRAINING_PLAN.repsFor(original,date)));
+    const savedDefault=date>=TRAINING_PLAN.repDate&&(TRAINING_PLAN.wasDefaultRange(original,cfg)||TRAINING_PLAN.wasDefaultRange(name,cfg));
+    const followDefault=!cfg.repEdited&&(matches(d)||matches(TRAINING_PLAN.repsFor(original,date))||savedDefault);
     // A set-only change keeps the user's set count while still picking up the new reps.
     keys.forEach(k=>{if(Number.isFinite(cfg[k]))d[k]=cfg[k];});
     if(followDefault)Object.assign(d,TRAINING_PLAN.repsFor(name,date));
