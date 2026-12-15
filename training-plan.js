@@ -47,8 +47,21 @@
  const restoredItems=applyChanges(equipmentItems,curlRestore);
  const crunch=station('cable-crunch');
  const crunchRow=restoredItems['Legs B'].find(([name])=>name===crunch);
- const items={...restoredItems,'Legs B':restoredItems['Legs B'].filter(([name])=>name!==crunch)};
- const withCustomCrunch={...restoredItems,'Push A':[...items['Push A'],crunchRow]};
+ const decemberItems={...restoredItems,'Legs B':restoredItems['Legs B'].filter(([name])=>name!==crunch)};
+ const decemberWithCrunch={...restoredItems,'Push A':[...decemberItems['Push A'],crunchRow]};
+ // Rep targets belong to a movement. Set count and exercise order still belong to the slot.
+ const repDate='2026-12-16';
+ const repRanges=new Map(window.EXERCISE_LIBRARY.map(e=>{
+  const range=e.sets.match(/×\s*(\d+)(?:[–~-](\d+))?/);
+  return [e.name,{min:Number(range[1]),max:Number(range[2]||range[1])}];
+ }));
+ function repsFor(name,date){
+  return date&&date<repDate?null:repRanges.get(name);
+ }
+ const reviewed=plan=>Object.fromEntries(cycle.map(day=>[day,plan[day].map(([name,sets])=>{
+  const {min,max}=repsFor(name);return [name,sets,min,max];
+ })]));
+ const items=reviewed(decemberItems),withCustomCrunch=reviewed(decemberWithCrunch);
  function hasCustomCrunch(plan,day){
   if(day!=='Legs B'&&day!=='Push A')return false;
   const saved=plan?.[day];
@@ -60,19 +73,21 @@
  }
  const isPrior=date=>date&&date<firstRevisionDate;
  const isBalanced=date=>!date||date>=balanceDate;
- const itemsAt=(date,plan,day)=>{
+ const itemsAt=(date,plan,day,legacyReps=false)=>{
   if(isPrior(date))return priorItems;
   if(!isBalanced(date))return novemberItems;
   if(date&&date<revisionDate)return balancedItems;
-  return hasCustomCrunch(plan,day)?withCustomCrunch:items;
+  const custom=hasCustomCrunch(plan,day);
+  if(legacyReps||date&&date<repDate)return custom?decemberWithCrunch:decemberItems;
+  return custom?withCustomCrunch:items;
  };
  const focus={'Push A':'가슴·측면 어깨 · 푸시다운','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 오버헤드 삼두','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
  const lib=window.EXERCISE_LIBRARY||[];
  const canonical=n=>{const e=lib.find(e=>e.name===n)||lib.find(e=>(e.aka||[]).includes(n));return e?e.name:n;};
  // The declared day sequence is the training order; library priority is only explanatory.
  const makeDefaults=rows=>Object.fromEntries(cycle.map(day=>[day,Object.fromEntries(rows[day].map(x=>[x[0],{sets:x[1],min:x[2],max:x[3]}]))]));
- const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,withCustomCrunch,items].map(rows=>[rows,makeDefaults(rows)]));
- const defaultsAt=(date,plan,day)=>dosesByRevision.get(itemsAt(date,plan,day));
+ const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,decemberItems,decemberWithCrunch,withCustomCrunch,items].map(rows=>[rows,makeDefaults(rows)]));
+ const defaultsAt=(date,plan,day,legacyReps)=>dosesByRevision.get(itemsAt(date,plan,day,legacyReps));
  const defaults=defaultsAt();
  const config={start:'2026-10-12',end:'2026-12-31',weightMin:83.5,weightMax:84.5};
  try{const c=JSON.parse(localStorage.getItem('training_config_v1')||'null');if(c&&/^\d{4}-\d{2}-\d{2}$/.test(c.start)&&/^\d{4}-\d{2}-\d{2}$/.test(c.end)&&c.end>c.start&&Number.isFinite(c.weightMin)&&Number.isFinite(c.weightMax)&&c.weightMin>=20&&c.weightMax<=300&&c.weightMax>c.weightMin)Object.assign(config,c);}catch(_){}
@@ -106,11 +121,11 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:revisionDate+'.allday.3',revisionDate,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:repDate+'.allday.1',revisionDate,repDate,repsFor,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
   exercisesFor(day,date,plan){return date<equipmentDate?[]:(itemsAt(date,plan,day)[day]||[]).map(x=>x[0]);},
-  defaultsFor(day,date,plan){return defaultsAt(date,plan,day)[day];},
+  defaultsFor(day,date,plan,legacyReps){return defaultsAt(date,plan,day,legacyReps)[day];},
   cardio:{sessions:3,min:20,max:25},
   preparation(day){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],

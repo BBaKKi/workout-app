@@ -20,9 +20,11 @@
   const target=p?.max&&p.min===p.max?all+' '+max+'를 안정적으로 채워요.':max+'까지 1회씩 늘려요.';
   return {label:'반복 우선',text:(type==='bw'?'':'같은 무게로 ')+cue+' '+target};
  }
- function progressionHTML(e,p,type){
+ function progressionHTML(e,p,type,catalog=false){
   const rule=progression(e,p,type);
-  return rule?'<div class="coach-progression"><b>'+esc(rule.label)+'</b><span>'+esc(rule.text)+'</span></div>':'';
+  const range=catalog&&window.TRAINING_PLAN?.repsFor(e.name);
+  const dose=range?'<br>세트당 '+range.min+'–'+range.max+'회':'';
+  return rule?'<div class="coach-progression"><b>'+esc(rule.label)+dose+'</b><span>'+esc(rule.text)+'</span></div>':'';
  }
  window.ExerciseCoaching={
   progression,
@@ -50,7 +52,7 @@
    const fields=[['setup','높이·몸 위치'],['grip','그립'],['brace','유지할 자세'],['drive','이동 경로'],['feel','힘·자극 방향'],['watch','자세 교정']];
    const action=e.execution?'<section class="coach-action" aria-label="수행 핵심"><h4>이렇게 수행하세요</h4><dl>'+fields.map(([key,label])=>'<div class="coach-action-row coach-action-'+key+'" data-cue="'+key+'"><dt>'+label+'</dt><dd>'+esc(e.execution[key])+'</dd></div>').join('')+'</dl></section>':'';
    const corrections=g.corrections?.length?'<dl class="coach-corrections">'+g.corrections.map(c=>'<div><dt>'+esc(c.sign)+'</dt><dd>'+esc(c.fix)+'</dd></div>').join('')+'</dl>':'';
-   return noticeHTML(e.executionNotice)+progressionHTML(e)+action+'<details class="exercise-guide"><summary><span class="guide-title">놓치기 쉬운 포인트·복귀</span><span class="guide-subtitle">접촉 위치 · 끝 범위 · 다음 반복</span></summary><div class="coach-body">'+
+   return noticeHTML(e.executionNotice)+progressionHTML(e,null,e.loadType,true)+action+'<details class="exercise-guide"><summary><span class="guide-title">놓치기 쉬운 포인트·복귀</span><span class="guide-subtitle">접촉 위치 · 끝 범위 · 다음 반복</span></summary><div class="coach-body">'+
     group('01','복귀·다음 반복','내려놓는 구간까지 같은 자세로',row('돌아오는 구간',g.returnCue)+row('가동범위',e.rom)+row('호흡·속도',breath),true)+
     group('02','놓치기 쉬운 2가지','관찰할 부분 → 바로 조정할 것',corrections)+'</div></details>';
   }
