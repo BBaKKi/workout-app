@@ -119,6 +119,7 @@ window.EXERCISE_LIBRARY=[
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
     "movementPattern": "수직 프레스",
+    "progression": {"focus": "load", "cue": "갈비뼈를 들지 않고 머리 위로 밀며"},
     "workoutCues": {
       "feel": "손잡이가 어깨를 지날 때 어깨 앞과 옆으로 밀어 올리는 힘을 느껴요.",
       "contact": "발을 딛고 등과 골반을 기대요. 어깨 높이의 손잡이를 감싸고 팔꿈치를 손목 아래, 몸통보다 살짝 앞에 둬요.",
@@ -194,6 +195,7 @@ window.EXERCISE_LIBRARY=[
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
     "movementPattern": "삼두 신전",
+    "progression": {"focus": "reps", "cue": "상체를 숙이지 않고 팔을 끝까지 펴며"},
     "workoutCues": {
       "feel": "팔이 펴질 때 위팔 뒤쪽이 단단해져요.",
       "contact": "좌석 깊숙이 앉아 발을 딛고, 굽힌 팔꿈치가 몸 옆에 오게 양 손잡이를 감싸요.",
@@ -270,6 +272,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "팔꿈치 각도를 지키며 가슴 아래로 모아"},
     "workoutCues": {
       "feel": "팔을 벌릴 때 가슴 앞이 늘어나고, 모을 때 가슴 아래쪽까지 힘이 들어와요.",
       "contact": "등과 골반을 패드에 붙이고 손잡이를 감싸요. 팔꿈치를 살짝 굽혀 위팔을 몸 옆에 둬요.",
@@ -344,6 +347,7 @@ window.EXERCISE_LIBRARY=[
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
     "movementPattern": "수평 프레스",
+    "progression": {"focus": "load", "cue": "양쪽 어깨를 등받이에 댄 채 나란히 밀며"},
     "workoutCues": {
       "feel": "가슴 옆에서 앞으로 밀 때 겨드랑이 앞부터 가슴 중앙 쪽까지 힘이 들어요.",
       "contact": "등을 기대고 양발을 딛어요. 손잡이를 가슴 중앙 높이에서 감싸고 손목 뒤에 팔꿈치를 둬요.",
@@ -418,6 +422,7 @@ window.EXERCISE_LIBRARY=[
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
     "movementPattern": "수평 프레스",
+    "progression": {"focus": "load", "cue": "어깨가 앞으로 쏠리지 않게 앞·아래로 밀며"},
     "workoutCues": {
       "feel": "손잡이를 앞·아래로 밀 때 가슴 아래쪽이 조여요.",
       "contact": "등과 엉덩이를 기대고 발을 딛어요. 가슴 아래 높이의 손잡이를 양손 같은 위치에서 감싸요.",
@@ -496,6 +501,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "엉덩이를 붙이고 양손을 같은 높이로 밀며"},
     "workoutCues": {
       "feel": "내릴 때 가슴 앞이 늘어나고, 밀어 올릴 때 양 위팔이 가까워지며 가슴에 힘이 들어요.",
       "contact": "머리와 등, 엉덩이를 벤치에 대고 발을 딛어요. 손잡이를 엄지로 감싸고 손목 아래에 팔꿈치를 둬요.",
@@ -570,6 +576,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "어깨를 으쓱하지 않고 윗가슴 옆까지 내리며"},
     "workoutCues": {
       "feel": "밀어 올릴 때 쇄골 바로 아래, 겨드랑이 앞쪽에서 윗가슴으로 힘이 들어요.",
       "contact": "등과 엉덩이를 기대고 윗가슴 양옆의 손잡이를 엄지까지 감싸요. 손목 바로 아래에 팔꿈치를 둬요.",
@@ -644,6 +651,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "손목과 팔꿈치를 나란히 두고 가슴 높이에서 밀며"},
     "workoutCues": {
       "feel": "팔을 앞쪽으로 밀 때 가슴 앞이 조이고, 팔꿈치를 되돌리면 가슴이 늘어나요.",
       "contact": "골반과 등을 세로 등받이에 대고 앉아요. 가슴 높이에서 손잡이를 감싸 손등과 아래팔을 나란히 둬요.",
@@ -719,6 +727,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "무릎 반동 없이 양손을 위로 밀며"},
     "workoutCues": {
       "feel": "어깨 높이에서 손잡이를 밀어낼 때 어깨 앞과 옆에 힘이 들어요.",
       "contact": "발을 고르게 딛고 손잡이를 어깨 앞에서 같은 폭으로 감싸요. 팔꿈치는 손잡이 아래에 둬요.",
@@ -794,6 +803,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "턱을 빼지 않고 손잡이 아래에 팔꿈치를 두며"},
     "workoutCues": {
       "feel": "위팔을 들어 올릴 때 어깨 앞·옆, 팔꿈치를 펴며 위팔 뒤쪽에 힘이 들어요.",
       "contact": "등과 골반을 패드에 대고 손잡이가 어깨 옆에서 출발하게 앉아요. 손목 아래에 팔꿈치를 둬요.",
@@ -868,6 +878,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "위팔을 패드에 댄 채 팔꿈치만 펴며"},
     "workoutCues": {
       "feel": "팔꿈치가 펴질수록 위팔 뒤쪽이 단단해져요.",
       "contact": "위팔을 패드에 넓게 대고 팔꿈치를 기구 축 부근에 맞춰요. 양 손잡이를 감싸 손목을 곧게 둬요.",
@@ -944,6 +955,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "뒤꿈치와 골반을 붙이고 같은 깊이로 내려가며"},
     "workoutCues": {
       "feel": "바닥 쪽으로 내려갈 때 허벅지 앞이 버티고, 발판을 밀 때 그 자리로 힘이 들어요.",
       "contact": "어깨와 등을 패드에 붙이고 손잡이를 잡아요. 뒤꿈치와 엄지·새끼발가락 쪽 발볼을 발판에 대요.",
@@ -1018,6 +1030,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "등이 패드에서 뜨지 않는 깊이까지 내리며"},
     "workoutCues": {
       "feel": "무릎을 굽혔다가 발판을 밀 때 허벅지 앞과 엉덩이에 힘이 들어요.",
       "contact": "어깨·등 패드에 몸을 맞추고 손잡이를 잡아요. 발판에 양발을 대고 무릎과 발끝의 방향을 맞춰요.",
@@ -1092,6 +1105,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "양발 전체로 발판을 고르게 밀며"},
     "workoutCues": {
       "feel": "발판이 가까워질 때 허벅지 앞과 엉덩이로 받아 주고, 같은 부위로 다시 밀어요.",
       "contact": "골반과 등을 좌석에 붙이고 양옆 손잡이를 잡아요. 발판에 발바닥 전체가 닿는 폭으로 둬요.",
@@ -1166,6 +1180,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "골반이 말리지 않는 깊이까지 발판을 받으며"},
     "workoutCues": {
       "feel": "수평으로 밀어낼 때 양 허벅지 앞과 엉덩이에 힘이 실려요.",
       "contact": "등과 골반을 패드에 기대고 양옆 손잡이를 잡아요. 양발을 수평 발판에 같은 높이로 둬요.",
@@ -1240,6 +1255,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "아래에서 튕기지 않고 같은 깊이를 지키며"},
     "workoutCues": {
       "feel": "아래에서 방향을 바꿔 일어설 때 허벅지 앞과 엉덩이가 몸을 밀어 올려요.",
       "contact": "어깨와 등을 패드에 대고 손잡이를 잡아요. 발판에 양발 전체를 붙이고 무릎을 발끝 방향으로 둬요.",
@@ -1312,6 +1328,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "골반을 돌리지 않고 양쪽을 같은 폭으로 벌려"},
     "workoutCues": {
       "feel": "허벅지를 벌릴 때 골반 옆, 엉덩이 위쪽 바깥이 단단해져요.",
       "contact": "손잡이를 잡고 양발을 발판에 둬요. 무릎을 살짝 굽혀 허벅지 바깥을 패드에 대고 골반 높이를 맞춰요.",
@@ -1386,6 +1403,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "발바닥을 붙이고 무릎과 발끝 방향을 맞추며"},
     "workoutCues": {
       "feel": "앉았다가 발판을 누를 때 허벅지 앞과 엉덩이에 힘이 들어요.",
       "contact": "어깨로 요크를 받치고 손잡이를 잡아요. 양발은 발판에 대고 발뒤꿈치까지 체중을 나눠 실어요.",
@@ -1460,6 +1478,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "골반을 등받이에 붙이고 같은 깊이까지 받으며"},
     "workoutCues": {
       "feel": "썰매를 내려 받을 때 허벅지 앞과 엉덩이로 버티고, 밀어 올릴 때 같은 부위에 힘을 써요.",
       "contact": "골반과 등을 등받이에 대고 옆 손잡이를 잡아요. 경사 발판에 양발을 나란히 두고 뒤꿈치까지 붙여요.",
@@ -1539,6 +1558,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "허리를 젖히지 않고 엉덩이로 같은 높이까지 밀며"},
     "workoutCues": {
       "feel": "밀어 올린 끝에서 양쪽 엉덩이 한가운데가 함께 단단해지는지 느껴요.",
       "contact": "등 위쪽은 받침에, 벨트나 패드는 골반 앞에 대요. 위에서 정강이가 거의 수직이 되게 두 발을 딛어요.",
@@ -1613,6 +1633,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "발판을 고르게 밟고 매번 같은 깊이로 앉으며"},
     "workoutCues": {
       "feel": "발판을 밀고 일어날 때 허벅지 앞과 엉덩이에 힘이 들어요.",
       "contact": "등을 대는 자세에서 어깨와 등을 패드에 붙이고 손잡이를 잡아요. 양발은 뒤꿈치까지 발판에 놓아요.",
@@ -1685,6 +1706,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "골반을 정면에 두고 같은 폭으로 벌려"},
     "workoutCues": {
       "feel": "허벅지로 바깥 패드를 밀 때 엉덩이 옆쪽이 조여요.",
       "contact": "골반을 좌석 뒤에 두고 등을 기대요. 허벅지 바깥에 패드를 대고 손잡이를 가볍게 잡아요.",
@@ -1757,6 +1779,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "골반을 패드에 붙이고 뒤꿈치를 당겨"},
     "workoutCues": {
       "feel": "뒤꿈치를 끌어올릴 때 허벅지 뒤쪽이 짧아지고, 내릴 때 그 부위가 늘어나요.",
       "contact": "엎드려 손잡이를 잡고 무릎 옆을 회전축에 맞춰요. 롤러는 뒤꿈치 바로 위, 골반 앞은 패드에 대요.",
@@ -1829,6 +1852,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "허리를 꺾지 않고 같은 각도까지 무릎을 접어"},
     "workoutCues": {
       "feel": "무릎을 접을 때 허벅지 뒤쪽으로 롤러를 끌어올리는 힘을 느껴요.",
       "contact": "가슴과 골반을 패드에 대고 손잡이를 잡아요. 양 무릎 옆을 기구 축에, 종아리 아래를 롤러에 맞춰요.",
@@ -1901,6 +1925,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "양쪽 엉덩이를 붙인 채 같은 폭으로 벌려"},
     "workoutCues": {
       "feel": "벌릴 때 엉덩이 옆쪽이 조이고, 모을 때 같은 자리가 버텨요.",
       "contact": "외전 모드에서 허벅지 바깥에 패드를 대요. 골반을 좌석 깊숙이 두고 손잡이를 잡아요.",
@@ -1973,6 +1998,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "골반을 비틀지 않고 두 허벅지를 모아"},
     "workoutCues": {
       "feel": "벌린 다리를 모을 때 사타구니 아래부터 허벅지 안쪽을 따라 힘이 들어요.",
       "contact": "내전 모드로 패드를 허벅지 안쪽에 대고 손잡이를 잡아요. 골반이 정면인 채 편안히 벌릴 수 있는 폭에서 시작해요.",
@@ -2045,6 +2071,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "상체 반동 없이 양 무릎을 벌려"},
     "workoutCues": {
       "feel": "양 허벅지를 벌리는 동안 엉덩이 바깥쪽이 단단해져요.",
       "contact": "외전 모드에서 허벅지 바깥을 패드에 대고 등을 기대요. 발을 받치고 양손은 좌석 손잡이에 둬요.",
@@ -2117,6 +2144,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "패드가 부딪히지 않게 양쪽을 모아"},
     "workoutCues": {
       "feel": "양 무릎이 가까워질 때 허벅지 안쪽이 조여요.",
       "contact": "내전 모드에서 패드를 허벅지 안에 대고 양발을 받쳐요. 무릎과 발끝을 나란히 둔 채 손잡이를 잡아요.",
@@ -2191,6 +2219,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "엉덩이를 붙이고 양발로 동시에 밀며"},
     "workoutCues": {
       "feel": "발판과 몸이 멀어질 때 허벅지 앞과 엉덩이로 밀어내는 힘을 느껴요.",
       "contact": "골반을 좌석 뒤에 두고 양옆 손잡이를 잡아요. 발판에 발 전체를 대고 무릎을 발끝 방향으로 굽혀요.",
@@ -2270,6 +2299,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "허벅지를 붙이고 폈을 때 잠깐 멈추며"},
     "workoutCues": {
       "feel": "무릎이 펴질수록 허벅지 앞이 단단해지고, 내릴 때도 그쪽으로 무게를 받아요.",
       "contact": "무릎 옆을 회전축에 맞추고 롤러를 발목 바로 위 정강이 앞에 대요. 손잡이를 잡고 골반을 좌석에 붙여요.",
@@ -2342,6 +2372,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "엉덩이를 붙이고 뒤꿈치를 같은 지점까지 당겨"},
     "workoutCues": {
       "feel": "뒤꿈치를 좌석 아래로 당길 때 허벅지 뒤쪽이 조여요.",
       "contact": "무릎 옆을 기구 축에 맞춰 앉아요. 위 패드는 무릎 바로 위 허벅지에, 아래 롤러는 뒤꿈치 바로 위에 대요.",
@@ -2422,6 +2453,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "허리 반동 없이 몸통과 다리가 한 선이 될 때까지만 펴며"},
     "workoutCues": {
       "feel": "내려갈 때 허벅지 뒤가 늘어나고, 몸을 세울 때 엉덩이에 힘이 들어요.",
       "contact": "패드 윗끝을 골반 접힘선 아래에 두고 발을 고정해요. 손잡이를 감싸고 팔은 길게 둬요.",
@@ -2496,6 +2528,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "몸통 각도를 유지하고 팔꿈치를 옆구리로 내리며"},
     "workoutCues": {
       "feel": "팔꿈치가 내려올 때 겨드랑이 아래에서 등 옆으로 힘이 들어요.",
       "contact": "바를 위에서 대칭으로 감싸고 허벅지를 패드 아래에 둬요. 양발을 딛고 상체를 살짝 뒤로 기울여요.",
@@ -2570,6 +2603,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "몸통 반동 없이 양 팔꿈치를 고르게 당기며"},
     "workoutCues": {
       "feel": "팔꿈치가 뒤로 갈 때 겨드랑이 아래와 양 날개뼈 사이에 힘이 들어요.",
       "contact": "발을 딛고 가슴을 패드에 대요. 팔을 앞으로 뻗어 손목이 꺾이지 않는 위치에서 손잡이를 감싸요.",
@@ -2644,6 +2678,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "가슴을 패드에 대고 팔꿈치를 갈비뼈까지 당기며"},
     "workoutCues": {
       "feel": "팔을 뻗을 때 등 옆이 늘어나고, 팔꿈치를 뒤로 보낼 때 등 옆과 날개뼈 사이가 조여요.",
       "contact": "발을 딛고 가슴을 패드에 붙여요. 세로 손잡이를 손바닥이 마주 보게 잡고 팔을 앞으로 뻗어요.",
@@ -2724,6 +2759,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "팔꿈치가 뜨지 않게 위팔로 패드를 눌러"},
     "workoutCues": {
       "feel": "위팔이 귀 옆에서 몸통 쪽으로 내려올 때 겨드랑이 아래와 등 옆이 조여요.",
       "contact": "등과 골반을 기대고 손잡이를 감싸요. 팔꿈치 바로 위를 패드에 댄 채 팔이 머리 위에서 출발하게 해요.",
@@ -2798,6 +2834,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "양쪽 어깨 높이를 맞추고 같은 거리까지 당기며"},
     "workoutCues": {
       "feel": "손잡이가 몸통에 가까워질 때 등 가운데와 겨드랑이 아래에 힘이 들어요.",
       "contact": "발을 딛고 가슴을 패드에 기대요. 팔을 뻗어 양 손잡이의 같은 위치를 잡고 손목을 곧게 둬요.",
@@ -2872,6 +2909,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "같은 손잡이를 쓰고 양팔을 고르게 당기며"},
     "workoutCues": {
       "feel": "팔꿈치가 몸 옆을 스치면 등 옆, 바깥으로 벌어지면 등 가운데와 어깨 뒤에 힘이 더 실려요.",
       "contact": "가슴을 패드에 대고 발을 딛어요. 여러 손잡이 중 손목과 팔꿈치가 같은 방향으로 움직이는 한 쌍을 잡아요.",
@@ -2946,6 +2984,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "허리를 젖히지 않고 팔꿈치를 아래로 내리며"},
     "workoutCues": {
       "feel": "위에서 팔을 뻗을 때 겨드랑이 아래가 늘어나고, 팔꿈치를 내릴 때 등 옆이 조여요.",
       "contact": "허벅지를 패드 아래에 고정하고 양발을 딛어요. 높은 손잡이 한 쌍을 손목이 편한 방향으로 잡아요.",
@@ -2982,7 +3021,7 @@ window.EXERCISE_LIBRARY=[
     "aka": [],
     "target": "손으로 바를 말아 당기기보다 팔꿈치를 옆구리 쪽으로 내립니다. 겨드랑이 아래·옆등으로 위팔을 몸통에 가까워지게 합니다.",
     "grip": "손바닥이 몸 쪽을 향하는 언더그립으로 지정 손잡이 잡기.",
-    "setup": "가슴·허벅지 지지를 맞추고 높은 손잡이를 언더그립으로 잡습니다. 손목을 곧게 유지하면서 팔꿈치가 몸 앞에서 내려올 높이로 앉습니다.",
+    "setup": "두 발을 바닥에 딛고 양쪽 허벅지를 패드 아래에 고정합니다. 높은 손잡이를 언더그립으로 잡고 손목을 곧게 둡니다.",
     "rom": "몸통 기울기를 유지하며 팔꿈치가 내려오는 만큼 당깁니다. 위로는 골반 지지를 유지한 채 팔이 길어지게 보내며 어깨뼈 회전을 허용합니다.",
     "tip": "손으로 바를 말아 당기기보다 팔꿈치를 옆구리 쪽으로 내립니다. 겨드랑이 아래·옆등으로 위팔을 몸통에 가까워지게 합니다.",
     "warn": "당김 끝에서 팔꿈치가 아래 대신 뒤로 감 → 손잡이를 더 낮게 내리는 것이 목표는 아닙니다. 팔꿈치의 하강이 멈추고 몸 뒤로 꺾이기 시작하는 지점에서 되돌립니다.\n복귀 때 위팔을 끝까지 못 올림 → 어깨를 계속 아래로 누르지 않습니다. 몸통을 길게 유지한 채 팔과 어깨뼈가 위로 따라가게 두되 갈비뼈를 들어 범위를 더하지 않습니다.",
@@ -3020,16 +3059,17 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "몸통을 기울이지 않고 약한 쪽의 범위에 맞춰"},
     "workoutCues": {
       "feel": "높이 든 팔꿈치를 내릴 때 겨드랑이 뒤에서 옆구리 위쪽까지 힘이 들어요.",
-      "contact": "허벅지를 패드에 고정하고 높은 손잡이를 아래에서 감싸요. 손바닥이 나를 향하게 해요.",
+      "contact": "한 팔씩 할 때도 양쪽 허벅지를 패드에 고정하고 두 발을 딛어요. 손바닥이 나를 향하게 손잡이를 감싸요.",
       "move": "팔꿈치를 몸 가까이 아래로 내려 손잡이를 윗가슴 앞으로 당겨요. 상체 각도는 유지하고 팔이 길어지도록 돌려보내요.",
-      "adjust": "손목을 말아 손만 어깨에 가까워지면 무게를 낮춰요. 손목을 편 채 팔꿈치를 옆구리로 내리는 데 집중해요."
+      "adjust": "당기는 쪽으로 몸이 기울거나 골반이 들리면 무게를 낮춰요. 손목은 곧게 두고 팔꿈치만 옆구리로 내려요."
     },
     "execution": {
-      "setup": "가슴·허벅지 지지를 맞추고 높은 손잡이를 언더그립으로 잡습니다. 손목을 곧게 유지하면서 팔꿈치가 몸 앞에서 내려올 높이로 앉습니다.",
+      "setup": "두 발을 바닥에 딛고 양쪽 허벅지를 패드 아래에 고정합니다. 높은 손잡이를 언더그립으로 잡고 손목을 곧게 둡니다.",
       "grip": "손바닥이 몸 쪽을 향하는 언더그립으로 지정 손잡이 잡기.",
-      "brace": "허벅지·좌석 지지 유지. 몸통을 크게 뒤로 젖히지 않기.",
+      "brace": "한 팔씩 당길 때도 양쪽 허벅지와 골반을 고정합니다. 몸통을 정면에 두고 당기는 쪽으로 기울여 거리를 늘리지 않습니다.",
       "drive": "높은 손잡이 → 몸 앞·아래로 당기며 팔꿈치를 옆구리에 가깝게.",
       "feel": "손으로 바를 말아 당기기보다 팔꿈치를 옆구리 쪽으로 내립니다. 겨드랑이 아래·옆등으로 위팔을 몸통에 가까워지게 합니다.",
       "watch": "손목을 말아 손잡이를 당기거나 상체를 뒤로 젖히면 중량을 낮춥니다. 팔꿈치가 몸 가까이 내려오는 경로를 유지합니다."
@@ -3094,6 +3134,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "가슴을 붙인 채 팔꿈치를 대각선 아래로 당기며"},
     "workoutCues": {
       "feel": "팔을 앞·위로 뻗으면 겨드랑이 뒤가 늘어나고, 당길 때 등 옆과 날개뼈 사이에 힘이 들어요.",
       "contact": "가슴과 허벅지를 패드에 대고 높은 손잡이를 위에서 감싸요. 팔을 뻗어도 가슴이 패드에 닿게 앉아요.",
@@ -3168,6 +3209,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "몸을 뒤로 젖히지 않고 같은 높이까지 당기며"},
     "workoutCues": {
       "feel": "팔꿈치를 내릴 때 겨드랑이 아래와 등 옆쪽에 힘이 들어요.",
       "contact": "가슴과 허벅지를 패드에 대고 발을 딛어요. 높은 손잡이를 손목이 꺾이지 않는 위치에서 잡아요.",
@@ -3242,6 +3284,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "몸통을 비틀지 않고 팔꿈치를 허리 쪽으로 당기며"},
     "workoutCues": {
       "feel": "팔꿈치를 몸 가까이 당길 때 겨드랑이 뒤에서 등 옆쪽으로 힘이 모여요.",
       "contact": "가슴을 패드에 기대고 손잡이를 아래에서 감싸요. 손목을 곧게 두고 양발을 딛어요.",
@@ -3316,6 +3359,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "어깨가 솟지 않게 레일을 따라 당기며"},
     "workoutCues": {
       "feel": "팔꿈치를 뒤로 보낼 때 등 옆과 양 날개뼈 사이가 조여요.",
       "contact": "발판을 딛고 경사진 패드에 가슴을 대요. 팔을 길게 뻗어 손잡이를 감싸고 손목을 곧게 둬요.",
@@ -3390,6 +3434,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "어깨를 내린 채 팔꿈치를 골반 쪽으로 당기며"},
     "workoutCues": {
       "feel": "낮은 손잡이를 끌어올 때 겨드랑이 뒤와 등 옆에 힘이 들어요.",
       "contact": "발을 딛고 가슴을 패드에 붙인 채 낮은 손잡이를 잡아요. 손목과 아래팔을 한 선으로 둬요.",
@@ -3470,6 +3515,7 @@ window.EXERCISE_LIBRARY=[
     },
     "recordingNote": "올데이 전용 기록입니다. 좌석·그립과 중량 입력 기준을 저장하고 같은 조건으로 비교하세요. 이전 짐 기록은 관리 화면에서 참고할 수 있습니다.",
     "reviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "허리를 앞뒤로 흔들지 않고 당기며"},
     "workoutCues": {
       "feel": "당길 때 겨드랑이 아래와 날개뼈 사이가 조이고, 팔을 뻗으면 등 뒤가 늘어나요.",
       "contact": "두 발을 발판에 딛고 무릎을 살짝 굽혀요. 낮은 손잡이를 감싼 채 골반 위에 몸통을 세워요.",
@@ -3541,6 +3587,7 @@ window.EXERCISE_LIBRARY=[
     "reviewedAt": "2026-11-10",
     "movementPattern": "어깨 외전",
     "equipmentRole": "accessory",
+    "progression": {"focus": "reps", "cue": "무릎 반동 없이 팔꿈치를 같은 높이로 들어"},
     "workoutCues": {
       "feel": "위팔이 양옆으로 벌어질 때 어깨 바깥의 둥근 부분에 힘이 들어요.",
       "contact": "양발을 딛고 덤벨을 허벅지 옆에 둬요. 손목을 곧게 하고 팔꿈치는 살짝 굽혀요.",
@@ -3615,6 +3662,7 @@ window.EXERCISE_LIBRARY=[
     "reviewedAt": "2026-11-10",
     "movementPattern": "팔꿈치 굴곡",
     "equipmentRole": "accessory",
+    "progression": {"focus": "reps", "cue": "위팔을 몸 옆에 두고 양쪽을 고르게 접어"},
     "workoutCues": {
       "feel": "팔을 접을 때 위팔 앞쪽이 짧아지고, 펼 때 같은 자리가 늘어나요.",
       "contact": "서서 덤벨을 몸 양옆에 들고 손바닥을 앞으로 둬요. 어깨를 편하게 두고 팔꿈치는 몸 옆에 둬요.",
@@ -3689,6 +3737,7 @@ window.EXERCISE_LIBRARY=[
     "reviewedAt": "2026-11-10",
     "movementPattern": "팔꿈치 굴곡",
     "equipmentRole": "accessory",
+    "progression": {"focus": "reps", "cue": "엄지를 위로 두고 손목이 꺾이지 않게 접어"},
     "workoutCues": {
       "feel": "팔꿈치를 굽힐 때 위팔 앞과 아래팔의 엄지 쪽에 힘이 들어요.",
       "contact": "손바닥을 마주 보게 덤벨을 몸 양옆에 들어요. 손등과 아래팔을 곧게 두고 위팔은 옆구리 곁에 둬요.",
@@ -3763,6 +3812,7 @@ window.EXERCISE_LIBRARY=[
     "reviewedAt": "2026-11-10",
     "movementPattern": "발목 저측굴곡",
     "equipmentRole": "accessory",
+    "progression": {"focus": "reps", "cue": "뒤꿈치를 끝까지 내리고 위에서 잠깐 멈추며"},
     "workoutCues": {
       "feel": "뒤꿈치가 올라갈 때 종아리 뒤가 조이고 천천히 내릴 때 길어져요.",
       "contact": "덤벨을 몸 옆에 들고 평평한 바닥에 서요. 발볼 양쪽을 딛고 필요하면 한 손으로 고정 지지대를 잡아요.",
@@ -3841,6 +3891,7 @@ window.EXERCISE_LIBRARY=[
     "movementPattern": "플라이",
     "equipmentRole": "accessory",
     "stationId": "drax-cable-station",
+    "progression": {"focus": "reps", "cue": "팔꿈치 각도를 지키며 양손을 가슴 앞에 모아"},
     "workoutCues": {
       "feel": "팔을 열 때 겨드랑이 앞과 가슴이 늘어나고, 위팔을 모을 때 가슴이 조여요.",
       "contact": "가슴 높이의 양 손잡이를 감싸고 한 발을 앞에 둬요. 팔꿈치를 살짝 굽혀 양 위팔을 몸 옆으로 열어요.",
@@ -3917,6 +3968,7 @@ window.EXERCISE_LIBRARY=[
     "movementPattern": "어깨 수평 외전",
     "equipmentRole": "accessory",
     "stationId": "drax-cable-station",
+    "progression": {"focus": "reps", "cue": "팔꿈치를 더 굽히지 않고 양옆으로 벌려"},
     "workoutCues": {
       "feel": "팔을 벌릴 때 양쪽 어깨 뒤의 도톰한 부분이 단단해지는지 느껴요.",
       "contact": "어깨 높이의 반대쪽 손잡이를 교차해 잡아요. 양발을 딛고 팔꿈치를 살짝 굽힌 채 두 팔을 가슴 앞에 둬요.",
@@ -3993,6 +4045,7 @@ window.EXERCISE_LIBRARY=[
     "movementPattern": "삼두 신전",
     "equipmentRole": "accessory",
     "stationId": "drax-cable-station",
+    "progression": {"focus": "reps", "cue": "팔꿈치를 몸 옆에 두고 아래팔만 펴며"},
     "workoutCues": {
       "feel": "팔이 펴질 때 팔꿈치 위, 위팔 뒤쪽이 단단해져요.",
       "contact": "높은 풀리 앞에 서요. 바는 위에서 감싸고 로프는 손바닥을 마주 보게 잡아요. 팔꿈치를 옆구리에 둬요.",
@@ -4069,6 +4122,7 @@ window.EXERCISE_LIBRARY=[
     "movementPattern": "삼두 신전",
     "equipmentRole": "accessory",
     "stationId": "drax-cable-station",
+    "progression": {"focus": "reps", "cue": "갈비뼈를 들지 않고 귀 옆에서 팔을 펴며"},
     "workoutCues": {
       "feel": "머리 뒤로 손을 내릴 때 위팔 뒤가 늘어나고, 팔꿈치를 펴면 그 부위가 조여요.",
       "contact": "로프 끝을 감싸 손을 머리 뒤에 둬요. 발을 앞뒤로 딛고 위팔을 귀 옆에 둔 채 갈비뼈를 골반 위에 둬요.",
@@ -4145,6 +4199,7 @@ window.EXERCISE_LIBRARY=[
     "movementPattern": "몸통 굴곡",
     "equipmentRole": "accessory",
     "stationId": "drax-cable-station",
+    "progression": {"focus": "reps", "cue": "엉덩이를 뒤로 빼지 않고 갈비뼈를 골반 쪽으로 말아"},
     "workoutCues": {
       "feel": "맨 아래에서 명치 아래와 골반 앞이 가까워지며 배 앞쪽이 짧아져요.",
       "contact": "높은 로프를 잡고 무릎을 꿇어요. 골반은 무릎 위에 두고 로프 양끝을 머리 양옆에 댄 채 손 위치를 유지해요.",
@@ -4221,6 +4276,7 @@ window.EXERCISE_LIBRARY=[
     "movementPattern": "어깨 수평 외전",
     "equipmentRole": "accessory",
     "stationId": "drax-cable-station",
+    "progression": {"focus": "reps", "cue": "어깨를 으쓱하지 않고 로프 양끝을 벌려"},
     "workoutCues": {
       "feel": "로프 끝을 벌려 얼굴 쪽으로 당길 때 어깨 뒤와 날개뼈 사이에 힘이 들어요.",
       "contact": "눈높이의 로프 양끝을 잡고 한 발을 뒤에 둬요. 팔을 뻗고 귀가 어깨 위에 오게 머리를 세워요.",
@@ -4297,6 +4353,7 @@ window.EXERCISE_LIBRARY=[
     "reviewedAt": "2026-11-10",
     "movementPattern": "수평 당김",
     "equipmentRole": "accessory",
+    "progression": {"focus": "load", "cue": "허리 반동 없이 매번 같은 곳까지 당기며"},
     "workoutCues": {
       "feel": "팔꿈치를 뒤로 당길 때 겨드랑이 아래와 등 가운데가 함께 조여요.",
       "contact": "양손으로 손잡이를 감싸요. 가슴 받침이 있으면 기대고, 없으면 무릎을 살짝 굽혀 골반에서 상체를 접어요.",
@@ -4370,6 +4427,7 @@ window.EXERCISE_LIBRARY=[
     "reviewedAt": "2026-11-10",
     "movementPattern": "힌지",
     "equipmentRole": "accessory",
+    "progression": {"focus": "load", "cue": "바를 다리 가까이 두고 같은 깊이로 접으며"},
     "workoutCues": {
       "feel": "바를 내릴 때 허벅지 뒤가 길어지고, 몸을 세울 때 엉덩이에 힘이 들어요.",
       "contact": "발을 골반 너비로 딛고 손등이 앞을 향하게 다리 바깥쪽에서 바를 잡아요. 바를 허벅지 가까이 두고 무릎을 살짝 굽혀요.",
@@ -4446,6 +4504,7 @@ window.EXERCISE_LIBRARY=[
     "reviewedAt": "2026-11-10",
     "movementPattern": "스쿼트",
     "equipmentRole": "accessory",
+    "progression": {"focus": "load", "cue": "발바닥 전체를 딛고 같은 깊이로 앉으며"},
     "workoutCues": {
       "feel": "내려갈 때 허벅지 앞과 엉덩이가 버티고, 일어설 때 두 부위로 바닥을 밀어요.",
       "contact": "안전바를 맞춘 랙에서 바를 등 위 근육에 받쳐 양손으로 잡아요. 발바닥 전체를 딛고 배·옆구리에 힘을 줘요.",
@@ -4522,6 +4581,7 @@ window.EXERCISE_LIBRARY=[
         }
       ]
     },
+    "progression": {"focus": "assist", "cue": "반동 없이 팔꿈치를 옆구리로 내려"},
     "workoutCues": {
       "feel": "팔을 뻗으면 겨드랑이 아래가 늘어나고, 몸을 당겨 올릴 때 등 옆에 힘이 들어요.",
       "contact": "위쪽 손잡이를 엄지까지 감싸고 고정 발판에서 무릎을 보조 패드에 올려요. 팔을 길게 뻗고 몸통을 세워요.",
@@ -4597,6 +4657,7 @@ window.EXERCISE_LIBRARY=[
         }
       ]
     },
+    "progression": {"focus": "assist", "cue": "어깨가 말리지 않는 깊이를 지켜"},
     "workoutCues": {
       "feel": "몸을 밀어 올릴 때 위팔 뒤와 겨드랑이 앞쪽 가슴에 힘이 들어요.",
       "contact": "평행 손잡이를 엄지까지 감싸고 고정 발판에서 무릎을 보조 패드에 올려요. 손목 아래에 아래팔을 둬요.",
@@ -4674,6 +4735,7 @@ window.EXERCISE_LIBRARY=[
     "recordingNote": "원판 합계/한쪽 기준을 정해 메모 · 좌우 부하 동일 · 확인되지 않은 빈 기구 무게는 더하지 않기",
     "reviewedAt": "2026-11-10",
     "movementPattern": "수직 프레스",
+    "progression": {"focus": "load", "cue": "어깨를 들썩이지 않고 양쪽을 나란히 밀며"},
     "workoutCues": {
       "feel": "위팔이 올라갈 때 어깨 앞·옆, 팔꿈치가 펴질 때 위팔 뒤에 힘이 들어요.",
       "contact": "등을 기대고 발을 딛어요. 손잡이를 좌우 같은 위치에서 감싸 팔꿈치 위에 손목이 오게 해요.",
@@ -4749,6 +4811,7 @@ window.EXERCISE_LIBRARY=[
     "recordingNote": "원판 합계/한쪽 기준을 정해 메모 · 좌우 부하 동일 · 확인되지 않은 빈 기구 무게는 더하지 않기",
     "reviewedAt": "2026-11-10",
     "movementPattern": "수직 프레스",
+    "progression": {"focus": "load", "cue": "허리를 꺾지 않고 팔꿈치 위로 손잡이를 밀며"},
     "workoutCues": {
       "feel": "두 팔을 머리 위로 밀 때 어깨 앞과 옆에 힘이 들어요.",
       "contact": "등과 골반을 패드에 대요. 굽은 손잡이의 같은 위치를 감싸고 팔꿈치가 손목 아래에 오는 높이에서 시작해요.",
@@ -4828,6 +4891,7 @@ window.EXERCISE_LIBRARY=[
         }
       ]
     },
+    "progression": {"focus": "reps", "cue": "위팔을 붙이고 손목을 말지 않은 채 접어"},
     "workoutCues": {
       "feel": "손잡이를 들어 올릴 때 위팔 앞쪽이 짧아지며 단단해져요.",
       "contact": "손바닥이 위를 향하게 손잡이를 감싸고 위팔을 패드에 붙여요. 팔꿈치 옆을 기구의 회전축에 맞춰요.",
@@ -4906,6 +4970,7 @@ window.EXERCISE_LIBRARY=[
         }
       ]
     },
+    "progression": {"focus": "reps", "cue": "손으로 밀지 않고 양 위팔을 가슴 앞에 모아"},
     "workoutCues": {
       "feel": "팔을 벌리면 겨드랑이 앞에서 가슴이 늘어나고, 모을 때 양쪽 가슴이 조여요.",
       "contact": "등을 기대고 팔꿈치가 어깨 높이쯤에 오게 앉아요. 손잡이를 감싸고, 아래팔 패드형이면 패드에 팔을 대요.",
@@ -4982,6 +5047,7 @@ window.EXERCISE_LIBRARY=[
         }
       ]
     },
+    "progression": {"focus": "reps", "cue": "가슴을 붙이고 위팔을 몸 옆선까지 벌려"},
     "workoutCues": {
       "feel": "손을 벌리는 동안 어깨 뒤쪽이 조이고, 다시 모을 때 그 부위가 늘어나요.",
       "contact": "가슴을 패드에 대고 손잡이가 어깨 높이 부근에 오게 앉아요. 손목을 곧게 잡고 팔꿈치를 살짝 굽혀요.",
@@ -5056,6 +5122,7 @@ window.EXERCISE_LIBRARY=[
         }
       ]
     },
+    "progression": {"focus": "reps", "cue": "어깨를 으쓱하지 않고 팔꿈치를 같은 높이로 들어"},
     "workoutCues": {
       "feel": "위팔을 벌릴 때 어깨 바깥의 둥근 부분이 단단해지는지 느껴요.",
       "contact": "발을 딛고 몸통을 세워요. 손잡이형은 손목을 곧게, 패드형은 위팔 바깥을 받침에 대고 팔꿈치를 살짝 굽혀요.",
@@ -5130,6 +5197,7 @@ window.EXERCISE_LIBRARY=[
         }
       ]
     },
+    "progression": {"focus": "reps", "cue": "손목을 곧게 두고 팔꿈치를 끝까지 펴며"},
     "workoutCues": {
       "feel": "아래팔을 뻗을수록 팔꿈치 위, 위팔 뒷면에 힘이 들어요.",
       "contact": "팔꿈치 옆을 기구 축에 맞추고 엄지까지 손잡이를 감싸요. 위팔 받침이 있으면 팔을 대고 손목을 곧게 둬요.",
@@ -5187,6 +5255,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "몸을 기울이지 않고 양쪽 높이를 맞춰"},
     "workoutCues": {
       "feel": "위팔을 벌릴 때 일하는 쪽 어깨 바깥에 힘이 들어가고, 내릴 때도 그쪽으로 버텨요.",
       "contact": "낮은 풀리 옆에 서서 먼 쪽 손으로 손잡이를 몸 앞에서 잡아요. 반대 손으로 기둥을 짚고 팔꿈치는 살짝 굽혀요.",
@@ -5265,6 +5334,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "어깨를 앞으로 보내지 않고 팔꿈치만 접어"},
     "workoutCues": {
       "feel": "팔꿈치를 접을 때 위팔 앞쪽이 조이고, 돌아갈 때 케이블이 그 부위를 늘려요.",
       "contact": "낮은 풀리를 마주 보고 손바닥이 위를 향하게 잡아요. 팔을 펴도 케이블이 팽팽한 곳에 서서 위팔을 몸 옆에 둬요.",
@@ -5339,6 +5409,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "팔꿈치 각도를 고정하고 위팔을 몸 옆까지 내려"},
     "workoutCues": {
       "feel": "위팔을 내려 겨드랑이를 닫듯 움직일 때 겨드랑이 뒤부터 등 옆까지 힘이 들어요.",
       "contact": "높은 풀리 앞에서 바는 위에서, 로프는 손바닥을 마주 보게 감싸요. 골반에서 살짝 숙이고 팔을 앞·위로 뻗어요.",
@@ -5413,6 +5484,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "몸통을 정면에 둔 채 양쪽 모두 팔을 길게 뻗어"},
     "workoutCues": {
       "feel": "손을 멀리 뻗을수록 케이블에 끌려 돌아가지 않게 배와 옆구리가 버텨요.",
       "contact": "가슴 높이의 케이블이 옆에서 당기게 서요. 양발을 딛고 한 손으로 잡은 손잡이를 다른 손으로 감싸 가슴 중앙에 둬요.",
@@ -5487,6 +5559,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "팔로 끌지 않고 엉덩이 힘으로 일어서며"},
     "workoutCues": {
       "feel": "엉덩이를 뒤로 뺄 때 허벅지 뒤가 늘어나고, 몸을 세울 때 엉덩이가 조여요.",
       "contact": "낮은 풀리에 등을 보이고 서서 다리 사이로 로프를 잡아요. 무릎을 살짝 굽히고 팔을 길게 둬요.",
@@ -5564,6 +5637,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "양발과 엉덩이를 고정하고 같은 지점으로 내리며"},
     "workoutCues": {
       "feel": "바를 내리면 가슴 앞이 늘어나고, 가슴에서 밀어 올릴 때 양쪽 가슴과 위팔 뒤가 일해요.",
       "contact": "등 위쪽·엉덩이를 벤치에 대고 발을 딛어요. 엄지로 바를 감싸 아래 지점에서 손목이 팔꿈치 위에 오게 잡아요.",
@@ -5641,6 +5715,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "어깨가 들리지 않게 윗가슴 쪽으로 내리며"},
     "workoutCues": {
       "feel": "윗가슴으로 내릴 때 쇄골 아래쪽이 늘어나고, 다시 밀 때 그 부위에 힘이 들어요.",
       "contact": "경사진 벤치에 등과 골반을 대고 발을 딛어요. 바를 엄지까지 감싸 윗가슴 쪽으로 내렸을 때 팔꿈치 위에 손목을 둬요.",
@@ -5718,6 +5793,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "허리와 무릎 반동 없이 머리 위로 밀며"},
     "workoutCues": {
       "feel": "얼굴 앞에서 바를 올릴 때 어깨 앞·옆이, 팔을 펴 마무리할 때 위팔 뒤가 일해요.",
       "contact": "양발을 딛고 바를 어깨 앞에 둬요. 어깨보다 조금 넓게 엄지로 감싸고 손바닥 아래로 받쳐 팔꿈치를 바 아래에 둬요.",
@@ -5795,6 +5871,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "등 각도를 유지하고 같은 지점까지 당기며"},
     "workoutCues": {
       "feel": "바를 몸에 당길 때 겨드랑이 아래와 양 날개뼈 사이가 조여요.",
       "contact": "무릎을 살짝 굽혀 골반에서 상체를 접어요. 바를 위에서 감싸고 등 모양을 유지한 채 팔을 아래로 길게 둬요.",
@@ -5872,6 +5949,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "바를 몸 가까이 두고 매번 바닥에서 다시 준비해"},
     "workoutCues": {
       "feel": "바닥에서 밀어낼 때 허벅지 앞이 힘을 쓰고, 일어서며 엉덩이와 허벅지 뒤가 함께 일해요.",
       "contact": "바를 발 중앙 위에 두고 엉덩이와 무릎을 굽혀 다리 바깥에서 바를 감싸요. 팔을 펴고 배와 옆구리에 힘을 줘요.",
@@ -5950,6 +6028,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "팔꿈치를 몸 옆에 두고 반동 없이 들어"},
     "workoutCues": {
       "feel": "바를 들어 올리면 위팔 앞이 짧아지고, 천천히 내리면 같은 부위가 늘어나요.",
       "contact": "서서 손바닥이 위를 향하게 어깨너비쯤 바를 감싸요. 팔꿈치를 몸 옆에 두고 바를 허벅지 앞에 둬요.",
@@ -6025,6 +6104,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "뒤꿈치를 들지 않고 같은 깊이로 내려가며"},
     "workoutCues": {
       "feel": "내려갈 때 허벅지 앞과 엉덩이로 받아 주고, 올라올 때 발바닥으로 바닥을 밀어요.",
       "contact": "바를 등 위 근육에 얹고 양손으로 잡아요. 빈 바로 내려가도 뒤꿈치가 붙는 발 위치를 정하고 안전받침을 맞춰요.",
@@ -6100,6 +6180,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "앞발 전체를 딛고 약한 쪽도 같은 깊이로 내려가며"},
     "workoutCues": {
       "feel": "일어설 때 앞다리의 허벅지 앞과 엉덩이로 몸을 밀어 올려요.",
       "contact": "등 위에 바를 받쳐 잡고 양발을 앞뒤로 둬요. 뒷발은 바닥에, 앞발은 뒤꿈치까지 붙이고 골반을 정면으로 둬요.",
@@ -6173,6 +6254,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "등을 곧게 유지하고 골반을 뒤로 보내며"},
     "workoutCues": {
       "feel": "바가 정강이 쪽으로 내려갈 때 허벅지 뒤가 팽팽해지고, 일어설 때 엉덩이가 조여요.",
       "contact": "레일 가까이 서서 허벅지 앞의 바를 어깨너비쯤 위에서 감싸요. 발을 딛고 팔은 편 채 무릎만 살짝 굽혀요.",
@@ -6246,6 +6328,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "허리를 꺾지 않고 골반을 같은 높이로 올리며"},
     "workoutCues": {
       "feel": "골반을 펴서 올라갈 때 엉덩이 양쪽이 고르게 조이는지 느껴요.",
       "contact": "등 위쪽을 밀리지 않는 벤치에 대고 패드를 댄 바를 골반 앞에 받쳐 잡아요. 양발 전체를 딛고 안전받침을 맞춰요.",
@@ -6322,6 +6405,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "양 어깨를 붙이고 매번 같은 위치로 내리며"},
     "workoutCues": {
       "feel": "바를 가슴 쪽으로 내릴 때 가슴 앞이 늘어나고, 위로 밀 때 가슴과 위팔 뒤가 일해요.",
       "contact": "레일이 가슴 중간 부근을 지나게 벤치를 놓고 안전받침을 맞춰요. 바를 엄지로 감싸 아래 지점에서 손목 아래에 팔꿈치를 둬요.",
@@ -6398,6 +6482,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "어깨가 말리지 않게 윗가슴 위에서 밀며"},
     "workoutCues": {
       "feel": "경사진 자세에서 바를 밀어낼 때 겨드랑이 앞쪽부터 쇄골 아래 윗가슴에 힘이 들어요.",
       "contact": "경사진 벤치에 등을 대고 레일이 윗가슴 앞을 지나게 놓아요. 양손으로 바를 감싸고 손목 아래에 팔꿈치를 둬요.",
@@ -6474,6 +6559,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "load", "cue": "등을 기대고 손목과 팔꿈치를 나란히 세워"},
     "workoutCues": {
       "feel": "바가 얼굴 앞을 지날 때 어깨 앞과 옆, 팔을 뻗을 때 위팔 뒤쪽이 일해요.",
       "contact": "등받이에 기대고 레일이 얼굴 앞을 지나게 벤치를 놓아요. 어깨보다 조금 넓게 바를 감싸 팔꿈치 위에 손목을 둬요.",
@@ -6549,6 +6635,7 @@ window.EXERCISE_LIBRARY=[
     "reviewed": "2026-11-10",
     "reviewedAt": "2026-11-10",
     "executionReviewedAt": "2026-11-10",
+    "progression": {"focus": "reps", "cue": "바닥 반동 없이 위아래에서 잠시 멈추며"},
     "workoutCues": {
       "feel": "뒤꿈치를 올릴 때 종아리 뒤가 조이고, 천천히 내릴 때 길어져요.",
       "contact": "바를 등 위 근육에 대고 양손으로 감싸요. 평평한 바닥에 서서 엄지·새끼발가락 쪽 발볼을 고르게 딛어요.",
@@ -6625,6 +6712,7 @@ window.EXERCISE_LIBRARY=[
     "recordingNote": "원판식이면 양쪽 합계인지 한쪽 중량인지 정해 기구 메모에 저장하세요. 등받이 각도·높이·그립도 함께 기록합니다. 빈 암 저항을 추정해 더하지 않고 펙덱·케이블 플라이와 별도 이력으로 관리합니다.",
     "rom": "벌릴 때 위팔을 몸통 뒤로 억지로 보내지 않습니다. 앞에서는 손잡이를 부딪치거나 어깨를 패드에서 들어 올리기 직전까지만 모읍니다.",
     "breath": "위팔을 모으며 내쉬고 벌리며 들이쉽니다. 복귀는 약 2–3초로 시작해 양쪽 속도와 팔꿈치 각도가 유지되는지 확인합니다.",
+    "progression": {"focus": "reps", "cue": "어깨가 말리기 전까지만 열고 위팔을 모아"},
     "workoutCues": {
       "feel": "팔을 벌리면 겨드랑이 앞과 쇄골 아래가 늘어나고, 양 위팔을 모으면 윗가슴이 조여요.",
       "contact": "경사진 등받이에 등과 골반을 대고 발을 딛어요. 플라이용 손잡이를 감싸고 팔꿈치를 살짝 굽혀 어깨 높이 부근에 둬요.",

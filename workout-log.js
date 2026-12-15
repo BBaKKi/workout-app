@@ -19,7 +19,16 @@ const ExLog={
     el.innerHTML='<b>올데이 · '+_esc(this.dayType(this.date))+'</b><span>PPL A/B 순환 · 본세트만 기록</span><small>휴식일 뒤에는 다음 순서를 이어가세요. 저장된 당일 계획은 그대로 유지됩니다.</small>';
     document.querySelectorAll('.day-panel .ex-wrap').forEach(w=>{
       const nm=(w.querySelector('.ex-nm')?.textContent||'').trim(),day=this.panelDayOf(w.closest('.day-panel')),p=this.prescription(nm,day);
-      const tag=w.querySelector('.tag.t-s');if(tag&&p)tag.textContent='본세트 '+p.sets+'×'+p.min+'–'+p.max;
+      const tag=w.querySelector('.tag.t-s');if(!tag||!p)return;
+      const type=this.loadTypeOf(nm),unit=type==='time'?'초':type==='distance'?'m':'';
+      tag.textContent='본세트 '+p.sets+'×'+p.min+(p.max===p.min?'':'–'+p.max)+unit;
+      const rule=ExerciseCoaching.progression(this.libByName(nm),p,type);
+      if(!rule)return;
+      let focus=w.querySelector('.t-progression');
+      if(!focus){focus=document.createElement('span');focus.className='tag t-progression';tag.after(focus);}
+      focus.textContent=rule.label;
+      const guide=w.querySelector('.coach-progression');
+      if(guide){guide.querySelector('b').textContent=rule.label;guide.querySelector('span').textContent=rule.text;}
     });
     this.renderSyncStatus();
   },
@@ -627,7 +636,7 @@ const ExLog={
       let sug=null;try{sug=this.suggestTarget(n);}catch(_){}
       if(!sug)return;
       if(sug.up&&sug.nextW)chal.push({n,w:sug.nextW});
-      else if(sug.fillW!=null&&sug.cap)fill.push({n,w:sug.fillW,cap:sug.cap});
+      else if(sug.fillW!=null&&sug.cap)fill.push({n,w:sug.fillW,cap:sug.nextReps||sug.cap});
     });
     const rd=this.readiness();
     const rec=this.recommendType();
@@ -1534,7 +1543,7 @@ const ExLog={
   //   페이스풀 12.5(5주) · 스트레이트암 20(6주) · 머신 바이셉스컬 25(3주) · 케이블 래터럴 5.0(4주)이
   //   모두 같은 이유로 얼어붙어 있었다. 정체는 의지가 아니라 제안 해상도의 문제였다.
   // [해결] ① 그 종목에서 실제로 써 온 무게들의 최소 간격을 스택 단위로 추론하고
-  //        ② 목표 증량분(복합 2.5 / 고립 1)을 그 단위의 배수로 올림한다.
+  //        ② 종목과 관계없이 추정한 최소 단위 한 칸만 제안한다.
   //   바벨은 1.25kg 원판 한 쌍 = 2.5kg가 실제 해상도이므로 기록 추론보다 우선한다
   //   (기록상 간격이 5~10인 것은 기구 한계가 아니라 증량 습관이라서).
   stepOf(name){
@@ -1552,12 +1561,10 @@ const ExLog={
     const ok=a.length>=3&&g>=0.5&&g<=25;
     const archived=window.RecordCache?.summary()?.exercises[cn]?.step;return c[cn]=ok?Math.min(Math.max(1,g),archived||Infinity):(archived||2.5);
   },
-  // 다음 목표 무게: 증량분을 스택 단위의 배수로 올림. 실제로 걸 수 있는 무게만 제안한다.
+  // 기구마다 실제 간격은 다를 수 있어 증량 폭은 추정치로 표시한다.
   nextWeight(name,lastW){
     const step=this.stepOf(name);
-    const inc=this.isCompound(name)?2.5:1;
-    const add=Math.ceil((inc-1e-9)/step)*step;
-    return{w:Math.round((lastW+add)*100)/100,step,add};
+    return{w:Math.round((lastW+step)*100)/100,step,add:step};
   },
   isTimed(name){return /플랭크|데드행|파머스 워크/.test(name);},
   // 펌프성(고반복 소근육·둔근 고립) 종목 — 회복 수요가 낮아 기본 휴식 90초
@@ -1598,13 +1605,13 @@ const ExLog={
     el.closest('.ex-rest-panel').remove();
     this.injectTargets();
   },
-  repCap(name){
-    const p=this.prescription(name);if(p)return p.max;
+  repCap(name,day){
+    const p=this.prescription(name,day);if(p)return p.max;
     // 이전: WEEK_TARGETS 문구에서 rep 상한 파싱(문구가 낡으면 목표도 어긋남) → 운동 도감(sets:'4×6~8')에서 파싱
     const e=this.libByName(this.canon(name))||this.libByName(name);
     const s=(e&&e.sets)||'';
     // '3~4×8~12' 같은 표기에서 세트 수 범위(3~4)를 오파싱하지 않도록 '×' 뒤 렙 범위를 우선 매칭
-    const rr=s.match(/×\s*(\d+)\s*~\s*(\d+)/);if(rr)return parseInt(rr[2]);
+    const rr=s.match(/×\s*(\d+)\s*[~–-]\s*(\d+)/);if(rr)return parseInt(rr[2]);
     const rep=s.match(/×\s*(\d+)/);if(rep)return parseInt(rep[1]);
     const range=s.match(/(\d+)\s*~\s*(\d+)/);if(range)return parseInt(range[2]);
     return this.isCompound(name)?8:12;
@@ -1622,14 +1629,13 @@ const ExLog={
     return window.RecordCache?RecordCache.last(cn,this.date):null;
   },
   _targetNote(name){const type=this.loadTypeOf(name),e=this.libByName(name);return e?.recordingNote?' · '+_esc(e.recordingNote):type==='assist'?' · 같은 기구에서 보조량을 줄이면 난도가 올라갑니다.':type==='time'?' · 반복 칸은 초, 중량 칸은 추가 중량입니다.':'';},
-  suggestTarget(name){
+  suggestTarget(name,day){
     const prev=this.prevSession(name);
     if(this.loadTypeOf(name)==='distance')return {html:prev?'지난 기록: '+prev.sets.map(st=>RecordModel.formatSet(name,st)).join(' / ')+' · 거리는 m로 기록해요.':'중량과 이동 거리(m)를 기록하세요.',up:false};
-    const note=this._targetNote(name);
+    const note=this._targetNote(name),prescribed=this.prescription(name,day);
     if(!prev){
-      const e=this.libByName(this.canon(name))||this.libByName(name);
-      const p=this.prescription(name);const rec=p?('루틴 '+p.sets+'×'+p.min+'–'+p.max+' · '):(e&&e.sets?('도감 편성 예시 '+e.sets+' · '):'');
-      return{html:rec+'첫 기록을 남기면 자동 목표가 생성됩니다'+note,up:false};
+      const first=prescribed&&this.loadTypeOf(name)==='normal'?'가볍게 시작해 '+prescribed.min+'회 후에도 2–3회 여유가 남는 무게를 찾아요.':'첫 기록을 남기면 자동 목표가 생성됩니다.';
+      return{html:first+note,up:false};
     }
     const sets=prev.sets;
     const lt=this.loadTypeOf(name);
@@ -1650,52 +1656,49 @@ const ExLog={
                    :(best?' <span class="wt-var">지금이 역대 최고 ⏱</span>':'');
       return{html:prevLbl+' → <b>'+nx+'초 도전 ⏱</b>'+(addW?(' · 추가 '+addW+'kg 유지'):'')+bestTxt+note,up:true,fillW:addW,cap:nx};
     }
-    const cap=this.repCap(name);
-    const lastW=sets[sets.length-1].weight;
-    const prescribed=this.prescription(name);
-    if(sets.some(s=>s.pain)||this.readiness()?.lvl==='low')return {html:prevLbl+' → <b>증량 보류 · 통증과 회복 상태 확인</b>'+note,up:false,cap};
-    if(ago>14)return {html:prevLbl+' → <b>공백 후 재적응 · 여유 3회 남기는 중량부터</b>'+note,up:false,cap};
-    const allHit=sets.length>=(prescribed?prescribed.sets:2)&&sets.every(s=>s.reps>=cap&&s.weight===lastW);
-    if(allHit){
-      // Compare complete sessions; last-set RPE is optional but required for an automatic increase.
-      if(TRAINING_PLAN.mode==='current'&&lt==='normal'){
-        const recent=this._exFor(this.canon(name)).filter(r=>r.date<this.date).map(r=>({date:r.date,sets:r.ex.sets.filter(_isWorkSet)})).filter(r=>r.sets.length).slice(-2);
-        const comparable=recent.length===2&&recent.every(r=>
-          (Date.parse(this.date+'T12:00:00Z')-Date.parse(r.date+'T12:00:00Z'))/864e5<=14&&
-          r.sets.length>=(prescribed?prescribed.sets:2)&&r.sets.every(s=>s.weight===lastW&&s.reps>=cap&&!s.pain));
-        if(!comparable)return{html:prevLbl+' → <b>같은 중량·반복 상한을 2회 연속 확인</b> — 같은 기구 세팅과 가동범위를 유지하세요.'+note,up:false,fillW:lastW,cap};
-        if(recent.some(r=>!Number.isFinite(r.sets.at(-1).rpe)||r.sets.at(-1).rpe<=0))return{html:prevLbl+' → <b>자동 증량 판단 보류 · 마지막 본세트 RPE 미입력</b> — 기록은 정상 저장됐어요. 자동 제안을 원하면 종목의 마지막 본세트에만 체감 강도를 남기세요.'+note,up:false,fillW:lastW,cap};
-        if(recent.some(r=>r.sets.some(s=>s.rpe>8)))return{html:prevLbl+' → <b>중량 유지 · 반복 여유 확보</b> — 두 세션 모두 마지막 본세트 RPE 8 이하(약 2회 여유)를 확인한 뒤 최소 단위 증량을 검토합니다.'+note,up:false,fillW:lastW,cap};
-      }
-      // 증량분은 스택 단위(stepOf)의 배수로 올림 — 기구에 실제로 걸 수 있는 무게만 제안한다.
-      const nx=this.nextWeight(name,lastW);
-      // RPE 반영: 렙 상단을 채웠어도 마지막 세션 체감 강도가 9.5+면 같은 무게 한 번 더 굳히기
-      const hardest=Math.max.apply(null,sets.map(s=>s.rpe||0));
-      if(hardest>9)return{html:prevLbl+' → '+this._wLbl(lt,lastW)+' 한 번 더 굳히기 (RPE '+hardest+' — 한계 근접)'+note,up:false,fillW:lastW,cap};
-      const ease=(hardest>0&&hardest<=8)?' (RPE '+hardest+' 여유)':'';
-      if(lt==='assist'){
-        // 어시스트는 보조가 줄어드는 것이 증량 — 방향을 반대로 제안한다.
-        // [26.09] 기준을 '마지막 세트'가 아니라 '그 세션의 대표 무게(최빈값)'로 바꿨다.
-        //   8/25 풀업은 보조 70×3세트 + 60×1세트였는데 마지막 세트만 보면 다음 목표가 57.5가 된다.
-        //   마지막 한 세트를 짜낸 것은 새 기준선이 아니라 그 날의 최대치다 — 4세트를 그 무게로 다시 하라는 제안이 되어 버린다.
-        //   동률이면 보조가 큰 쪽(= 보수적인 쪽)을 대표로 삼는다.
-        const cnt={};sets.forEach(s=>{cnt[s.weight]=(cnt[s.weight]||0)+1;});
-        const base=Object.keys(cnt).map(Number).sort((a,b)=>cnt[b]-cnt[a]||b-a)[0];
-        if(base<=0)return{html:prevLbl+' → <b>보조 0 달성 — 반복을 더 채우거나 추가 중량 단계로 ⬆</b>'+ease+note,up:true,nextW:0};
-        const step=this.stepOf(name);
-        const nw=Math.max(0,Math.round((base-Math.max(nx.add,step))*100)/100);
-        const baseTxt=(base!==lastW)?(' <span class="wt-var">대표 '+base+'kg 기준('+cnt[base]+'세트)</span>'):'';
-        return{html:prevLbl+' → <b>보조 '+nw+'kg 도전 ⬇</b>'+baseTxt+ease+note,up:true,nextW:nw};
-      }
-      // 한 칸이 현재 무게의 25%를 넘으면 그 기구에서는 무게로 갈 자리가 아니다.
-      // 소근육 경량 종목(케이블 래터럴 5.0 → 다음 칸 7.5 = +50%)에서 반복수가 무너지는 구간이라,
-      // 무게 대신 한 팔씩(유니래터럴)·세트 추가·템포로 과부하를 만드는 쪽을 제안한다.
-      if(lastW>0&&nx.add/lastW>0.25)
-        return{html:prevLbl+' → <b>'+this._wLbl(lt,nx.w)+'는 +'+Math.round(nx.add/lastW*100)+'% 점프</b> '
-          +'<span class="wt-var">스택 '+nx.step+'kg 단위 — 무게 대신 현재 무게로 반복·자세를 안정시키세요</span>'+ease+note,up:false,fillW:lastW,cap};
-      return{html:prevLbl+' → <b>'+this._wLbl(lt,nx.w)+' 도전 ⬆</b> <span class="wt-var">스택 '+nx.step+'kg 단위</span>'+ease+note,up:true,nextW:nx.w};
+    const cap=prescribed?.max||this.repCap(name,day);
+    const required=prescribed?.sets||2,lastW=sets.at(-1).weight;
+    const hold=(msg,extra={})=>({html:prevLbl+' → <b>'+msg+'</b>'+note,up:false,cap,...extra});
+    if(sets.some(s=>s.pain)||this.readiness()?.lvl==='low')return hold('증량 보류 · 통증과 회복 상태 확인');
+    if(ago>14)return hold('공백 후 재적응 · 여유 3회 남기는 중량부터');
+    const hardest=Math.max(...sets.map(s=>s.rpe||0));
+    const allHit=sets.length>=required&&sets.every(s=>s.reps>=cap&&s.weight===lastW);
+    if(!allHit){
+      if(!prescribed||lt==='bw')return hold(this._wLbl(lt,lastW)+'로 '+cap+'회 채우기',{fillW:lastW});
+      if(sets.some(s=>s.reps<prescribed.min))return hold((lt==='assist'?'보조를 늘려':'무게를 낮춰')+' 매 세트 '+prescribed.min+'회부터 안정시키세요.');
+      if(sets.length<required)return hold('증량 보류 · 여유 있게 '+required+'세트를 마칠 수 있는 부하부터 찾아요.');
+      // A heavier last set is not a prescription to repeat it across every set.
+      const i=sets.findIndex(s=>s.reps<cap);
+      if(i<0)return hold('세트마다 무게가 달라요. 같은 무게와 범위로 '+required+'세트를 먼저 맞춰요.');
+      const s=sets[i],label=(i+1)+'세트째 '+this._wLbl(lt,s.weight);
+      if(hardest>8)return hold(label+' × '+s.reps+'회 유지 · 2회 여유가 생기면 1회 추가');
+      return hold(label+' × '+(s.reps+1)+'회 목표 · 자세와 2회 여유가 유지될 때만',
+        sets.every(st=>st.weight===lastW)?{fillW:lastW,nextReps:s.reps+1}:{});
     }
-    return{html:prevLbl+' → '+this._wLbl(lt,lastW)+'로 '+cap+'회 채우기'+note,up:false,fillW:lastW,cap};
+    if(TRAINING_PLAN.mode==='current'&&(lt==='normal'||lt==='assist')){
+      if(hardest>8)return hold('중량 유지 · 약 2회 여유 확보 (RPE '+hardest+')');
+      // Compare the two latest separate sessions against both the card and any saved plan.
+      const recent=this._exFor(this.canon(name)).filter(r=>r.date<this.date).map(r=>({date:r.date,sets:r.ex.sets.filter(_isWorkSet)})).filter(r=>r.sets.length).slice(-2);
+      const comparable=recent.length===2&&recent[0].date!==recent[1].date&&recent.every(r=>{
+        const session=this.activeData[r.date];
+        const saved=session?.routineSnapshots?.[session.day]?.rows?.find(row=>!row.skipped&&row.name===name);
+        return (Date.parse(this.date+'T12:00:00Z')-Date.parse(r.date+'T12:00:00Z'))/864e5<=14&&
+          r.sets.length>=Math.max(required,saved?.sets||0)&&r.sets.every(s=>s.weight===lastW&&s.reps>=Math.max(cap,saved?.max||0)&&!s.pain);
+      });
+      if(!comparable)return hold('같은 무게로 모든 세트 '+cap+'회 재확인 · 14일 안에 2회 연속, 마지막 세트 RPE 8 이하',{fillW:lastW});
+      if(recent.some(r=>!Number.isFinite(r.sets.at(-1).rpe)||r.sets.at(-1).rpe<=0))return hold('증량 보류 · 마지막 본세트 RPE 미입력. 자동 제안을 받으려면 마지막 세트 강도를 기록하세요.');
+      if(recent.some(r=>r.sets.some(s=>s.rpe>8)))return hold('중량 유지 · 두 번 연속 RPE 8 이하로 마치면 증량을 검토해요.');
+    }
+    if(hardest>9)return hold(this._wLbl(lt,lastW)+' 유지 · 한계 근접 (RPE '+hardest+')');
+    const nx=this.nextWeight(name,lastW);
+    const restart=prescribed?' · '+prescribed.min+'회부터':'';
+    if(lt==='assist'){
+      if(lastW<=0)return hold('보조 없이 같은 범위로 반복을 유지하세요.');
+      const nw=Math.max(0,Math.round((lastW-nx.step)*100)/100);
+      return{html:prevLbl+' → <b>보조 '+nw+'kg으로 줄이기 검토'+restart+'</b>'+note,up:true,nextW:nw};
+    }
+    if(lastW>0&&nx.add/lastW>0.25)return hold('한 단계가 약 +'+Math.round(nx.add/lastW*100)+'%예요. 현재 무게로 반복과 자세를 안정시키세요.');
+    return{html:prevLbl+' → <b>'+this._wLbl(lt,nx.w)+' 검토'+restart+'</b> <span class="wt-var">한 단계 약 '+nx.step+'kg</span>'+note,up:true,nextW:nx.w};
   },
   // ── 기본무게: 종목별 장비 자체 무게(바벨 20kg, 스미스 바, 머신 캐리지 등)를 등록하면
   //    세트 입력은 '추가 원판'만 받고 총 무게(기본+추가)로 저장·집계한다. 기록은 항상 총 무게 기준 ──
@@ -1926,7 +1929,7 @@ const ExLog={
         if(!prev||!prev.sets.length)return;
         const top=prev.sets.reduce((a,b)=>(b.weight||0)>(a.weight||0)?b:a,prev.sets[0]);
         const badge=log.closest('.ex-detail')?.querySelector('.ex-week-target');
-        const tgt=badge?badge.textContent.replace(/\s+/g,' ').trim():'';
+        const tgt=badge?.querySelector('b')?.textContent||'';
         lines.push('<div class="brief-line"><b>'+name+'</b> 직전 '+top.weight+'×'+top.reps+(tgt?' <span class="brief-tgt">'+tgt+'</span>':'')+'</div>');
       });
       if(!lines.length){if(bc)bc.remove();return;}
@@ -1943,14 +1946,17 @@ const ExLog={
       const name=log.dataset.exname;
       const det=log.closest('.ex-detail');if(!det)return;
       let badge=det.querySelector('.ex-week-target');
-      const sug=this.suggestTarget(name);
+      const day=this.panelDayOf(log.closest('.day-panel'));
+      const sug=this.suggestTarget(name,day);
       if(!sug){if(badge){badge.remove();badge=null;}}
       else{
         if(!badge){badge=document.createElement('div');det.insertBefore(badge,det.firstChild);}
         badge.className='ex-week-target'+(sug.up?' up':'');
         const note=this.libByName(name)?.recordingNote,tail=note?' · '+_esc(note):'';
         const expanded=badge.querySelector('.target-note')?.open;
-        badge.innerHTML=tail&&sug.html.endsWith(tail)?sug.html.slice(0,-tail.length)+'<details class="target-note"'+(expanded?' open':'')+'><summary>이 기구의 중량 기록 기준</summary><p>'+_esc(note)+'</p></details>':sug.html;
+        const type=this.loadTypeOf(name),rule=ExerciseCoaching.threshold(this.prescription(name,day),type);
+        const title=rule?(type==='assist'?'보조 줄이는 기준':'증량 조건')+' · 기록 방법':'기구 기록 방법';
+        badge.innerHTML=tail&&sug.html.endsWith(tail)?sug.html.slice(0,-tail.length)+'<details class="target-note"'+(expanded?' open':'')+'><summary>'+title+'</summary>'+(rule?'<p>'+_esc(rule)+'</p>':'')+'<p>'+_esc(note)+'</p></details>':sug.html;
       }
       // 기본무게 설정 칩 (모든 종목 — 상태를 라벨에 표시)
       let bb=det.querySelector('.ex-base-btn');

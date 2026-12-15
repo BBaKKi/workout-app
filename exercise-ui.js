@@ -142,7 +142,9 @@ function augmentCards(){
     const e=libLookup()[name];if(!e||!det)return;
     const tag=card.querySelector('.tag.t-m');if(tag)tag.textContent=e.mus||'';
     if(det.querySelector('.exercise-coaching'))return;
-    const guide=document.createElement('div');guide.className='exercise-coaching';guide.innerHTML=ExerciseCoaching.workoutHTML(e);
+    const day=ExLog.panelDayOf(card.closest('.day-panel'));
+    const guide=document.createElement('div');guide.className='exercise-coaching';
+    guide.innerHTML=ExerciseCoaching.workoutHTML(e,ExLog.prescription(name,day),ExLog.loadTypeOf(name));
     const log=det.querySelector('.ex-log');if(log)det.insertBefore(guide,log);else det.prepend(guide);
   });
 }
