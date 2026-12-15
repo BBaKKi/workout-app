@@ -87,6 +87,11 @@ details.af-card {padding:0 18px}details.af-card>summary {min-height:56px;padding
 .ex-add-btn {min-height:46px;margin:12px 0;font-size:13px;border-radius:10px}
 /* Short workout cues sit beside set entry on wide screens. */
 .exercise-coaching {order:2;margin:0 0 12px}
+.tag.t-progression {color:#14604c;background:#e6f6f0;border-color:transparent;font-weight:700;white-space:nowrap}
+.coach-progression {display:flex;align-items:baseline;gap:8px;color:var(--ui-text);font-size:13px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;padding:9px 0;border-top:1px solid var(--ui-border)}
+.coach-progression b {color:#14604c;font-size:12px;min-width:4.9em;white-space:nowrap}
+.ex-week-target b,.target-note p {word-break:keep-all;overflow-wrap:anywhere}
+.lib-body .coach-progression {border:0;padding:10px 12px;background:#eff9f5;border-radius:8px}
 .workout-cues {margin:0;color:var(--ui-text)}
 .workout-cues>div {display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:8px 0;align-items:baseline}
 .workout-cues>div+div {border-top:1px solid var(--ui-border)}

@@ -24,13 +24,18 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    const card=document.createElement('div');card.innerHTML=ExerciseCoaching.workoutHTML(e);
    return {id:e.id,labels:[...card.querySelectorAll('dt')].map(el=>el.textContent),text:[...card.querySelectorAll('dd')].map(el=>el.textContent),
     expected:[e.workoutCues.contact,e.workoutCues.move,e.workoutCues.feel,e.workoutCues.adjust],linked:card.querySelector('[data-guide]')?.dataset.guide===e.name,
-    notice:card.querySelector('.coach-notice')?.textContent,details:card.querySelectorAll('details').length};
+    notice:card.querySelector('.coach-notice')?.textContent,details:card.querySelectorAll('details').length,
+    focus:card.querySelector('.coach-progression b')?.textContent,rule:card.querySelector('.coach-progression span')?.textContent,
+    cue:e.progression?.cue};
   }));
   for(const g of workoutGuides){
    assert.deepEqual(g.labels,['시작 자세','왕복 범위','자극점','흐트러지면'],g.id);
    assert.deepEqual(g.text,g.expected,g.id);
    assert(g.text.every(cue=>cue.trim()&&cue.length<=70),g.id);
    assert(g.linked,g.id);assert.equal(g.details,0,g.id);
+   assert(['중량 우선','반복 우선','반복 후 보조↓'].includes(g.focus),g.id);
+   assert(g.cue&&g.rule.includes(g.cue)&&g.rule.length<=75,g.id);
+   assert(guides.find(e=>e.id===g.id).html.includes(g.rule),g.id+' must match the catalog');
   }
   assert.equal(new Set(workoutGuides.map(g=>g.text[3])).size,workoutGuides.length,'each exercise needs its own correction');
   const cardFor=id=>workoutGuides.find(g=>g.id===id).text;
@@ -39,6 +44,12 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   const [,flyRange,flyTarget,flyCorrection]=cardFor('cable-rear');
   assert.match(flyRange,/양옆.*가슴 앞/);assert.match(flyTarget,/어깨 뒤/);assert.match(flyCorrection,/팔꿈치.*등 가운데/);
   assert.match(cardFor('newtech-assisted-pullup')[3],/보조량을 늘려/);
+  assert.match(cardFor('hammer-front-lat')[0],/한 팔.*양쪽 허벅지/);
+  for(const [ids,label] of [
+    ['hammer-incline cybex-eagle-nx-row hammer-front-lat cybex-hack cybex-45-legpress booty-hip-thrust','중량 우선'],
+    ['standing-lateral-raise-machine cybex-arm-curl cable-curl cable-pallof gym80-pullover lexco-masterpro-curl booty-loaded-back-extension','반복 우선'],
+    ['newtech-assisted-pullup newtech-assisted-dip','반복 후 보조↓']
+  ])for(const id of ids.split(' '))assert.equal(workoutGuides.find(g=>g.id===id).focus,label,id);
   assert.match(workoutGuides.find(g=>g.id==='cybex-arm-curl').notice,/직원.*확인/);
   await p.locator('.lbl-l').click();await p.waitForFunction(()=>document.querySelectorAll('.lib-card').length===88);
   for(const cat of ['push','pull','legs','core','small']){
@@ -79,6 +90,8 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   for(const width of [320,390,768,1200]){
    await p.setViewportSize({width,height:844});
    assert.equal(await current.locator('.workout-cues dd:visible').count(),4);
+   assert.equal(await current.locator('.t-progression:visible').textContent(),'중량 우선');
+   assert.equal(await current.locator('.coach-progression b:visible').textContent(),'중량 우선');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'workout at '+width);
   }
   await p.setViewportSize({width:390,height:844});
@@ -113,7 +126,49 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    return [[...box.querySelectorAll('dd')].map(el=>el.textContent),box.querySelector('.coach-notice').textContent,box.querySelector('button').dataset.guide,box.querySelectorAll('dd b,aside i').length];
   });
   assert.deepEqual(escapedCues,[['<b>contact</b>','<b>move</b>','<b>feel</b>','<b>adjust</b>'],'<i>notice</i>','" onclick="oops',0]);
+  // Re-render an existing card after editing the plan. A snapshot can use different
+  // targets for the very same machine on another day.
+  const progression=await p.evaluate(()=>{
+   const nameFor=id=>GymInventory.available.find(e=>e.id===id).name;
+   const press=nameFor('hammer-incline'),raise=nameFor('standing-lateral-raise-machine'),assist=nameFor('newtech-assisted-pullup');
+   ExLog.date='2026-12-10';
+   const config={[press]:{sets:4,min:6,max:9},[raise]:{sets:2,min:14,max:17}};
+   ExLog.plan={'Push A':{config}};
+   ExLog.data={};ExLog.refresh();ExLog.injectTargets();
+   const read=(n,day='Push A')=>{
+    const card=[...document.querySelectorAll('.day-panel .ex-wrap')].find(w=>ExLog.panelDayOf(w.closest('.day-panel'))===day&&w.dataset.cname===n);
+    return [card.querySelector('.tag.t-s').textContent,card.querySelector('.coach-progression').textContent,card.querySelector('.ex-week-target').textContent];
+   };
+   const edited=read(press),custom=read(raise),other=read(raise,'Push B');
+   const rows=AppFeatures.routine('Push A').map(r=>r.name===press?{...r,sets:2,min:7,max:10}:r);
+   ExLog.data[ExLog.date]={day:'Push A',exercises:[],routineSnapshots:{'Push A':{rows}}};
+   ExLog.refresh();ExLog.injectTargets();const frozen=read(press);
+   const session=(name,sets)=>({day:'Push A',exercises:[{name,sets:sets.map(([weight,reps,rpe,pain])=>({weight,reps,rpe,pain}))}]});
+   const target=(name,sets)=>{ExLog.data['2026-12-08']=session(name,sets);return ExLog.suggestTarget(name,'Push A');};
+   const ramp=target(press,[[30,10],[40,8,8]]),hard=target(press,[[30,10],[40,8,9]]),low=target(press,[[30,10],[40,6,8]]),mixed=target(press,[[30,10],[40,10,8]]);
+   const full=[[30,10],[30,10,8]];
+   ExLog.data['2026-12-05']=session(press,full);
+   const qualified=target(press,full);
+   const pain=target(press,[[30,10],[30,10,8,true]]);
+   ExLog.data['2026-12-05']={...session(press,full),routineSnapshots:{'Push A':{rows:[{name:press,sets:3,max:10}]}}};
+   const incomplete=target(press,full);
+   const aided=[[30,12],[30,12,8]];
+   const single=target(assist,aided);
+   ExLog.data['2026-12-05']=session(assist,aided);const reduce=target(assist,aided);
+   return {edited,custom,other,frozen,ramp,hard,low,mixed,qualified,pain,incomplete,single,reduce};
+  });
+  assert.equal(progression.edited[0],'본세트 4×6–9');assert.match(progression.edited[1],/4세트 모두 6회/);
+  assert.match(progression.custom[1],/17회까지/);assert.match(progression.other[1],/20회까지/);
+  assert.match(progression.custom[2],/14회 후/);assert.match(progression.other[2],/12회 후/);
+  assert.match(progression.custom[2],/2세트 × 17회/);assert.match(progression.other[2],/3세트 × 20회/);
+  assert.equal(progression.frozen[0],'본세트 2×7–10');assert.match(progression.frozen[1],/2세트 모두 7회/);
+  assert.match(progression.ramp.html,/2세트째 40kg × 9회/);assert.equal(progression.ramp.fillW,undefined);
+  assert.match(progression.hard.html,/8회 유지/);assert.match(progression.low.html,/무게를 낮춰/);
+  assert.match(progression.mixed.html,/세트마다 무게가 달라/);
+  assert(progression.qualified.up);assert.match(progression.qualified.html,/7회부터/);
+  for(const k of ['pain','incomplete','single','ramp','hard','low','mixed'])assert(!progression[k].up,k);
+  assert(progression.reduce.up&&progression.reduce.nextW<30);
   assert.deepEqual(errors,[]);
-  console.log('PASS: 88 workout cards with starting position, range, target and correction and detailed catalog guides, exact guide navigation, Cybex label warning, unchanged records/plans, 320–1200px and escaped content');
+  console.log('PASS: 88 annotated workout cards and guides, exercise priorities, custom and frozen targets, mixed loads, effort, assistance, unchanged records/plans, 320–1200px and escaped content');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
