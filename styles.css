@@ -15,7 +15,7 @@
  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f2f2f7;color:#1c1c1e;max-width:480px;margin:0 auto;min-height:100vh;line-height:1.45;-webkit-text-size-adjust:100%}
-.tab-r,.day-r,.exck{display:none}
+.tab-r,.day-r{display:none}
 .top-nav{display:flex;background:#fff;border-bottom:1px solid #d1d1d6;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .nav-lbl{flex:1;padding:12px 4px;text-align:center;font-size:12px;font-weight:500;color:#8e8e93;cursor:pointer;border-bottom:2.5px solid transparent}
 #tw:checked~.top-nav .lbl-w,#td:checked~.top-nav .lbl-d,#tl:checked~.top-nav .lbl-l,#tp:checked~.top-nav .lbl-p,#tb:checked~.top-nav .lbl-b{color:#085041;border-bottom-color:#085041}
@@ -42,14 +42,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .ex-list{padding:8px 16px;display:flex;flex-direction:column;gap:7px}
 .ex-wrap{display:flex;flex-direction:column}
 .ex-card{border-radius:12px;border:1px solid #e5e5ea;overflow:hidden;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05);transition:opacity .2s}
-.exck:checked+.ex-card{opacity:.5}
-.exck:checked+.ex-card .ex-nm{text-decoration:line-through;color:#8e8e93}
-.exck:checked+.ex-card .ck-btn{background:#085041;border-color:#085041}
-.exck:checked+.ex-card .ck-icon{display:block}
 .ex-card summary{padding:12px 13px;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;background:#fff}
 .ex-card summary::-webkit-details-marker{display:none}
-.ck-btn{width:24px;height:24px;border-radius:50%;border:2px solid #d1d1d6;background:#fff;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
-.ck-icon{display:none;color:#fff;font-size:13px;font-weight:700}
 .ex-info{flex:1;min-width:0}
 .ex-nm{font-size:14.5px;font-weight:600;color:#1c1c1e;margin-bottom:4px;transition:all .2s}
 .ex-meta{display:flex;gap:4px;flex-wrap:wrap}
@@ -66,11 +60,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .snum{width:18px;height:18px;border-radius:50%;background:#f2f2f7;border:.5px solid #d1d1d6;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#636366;flex-shrink:0;margin-top:1px}
 .stxt{font-size:11.5px;color:#3c3c43;line-height:1.55;padding-top:1px}
 .stxt b{color:#1c1c1e;font-weight:600}
-.done-banner{display:none;margin:10px 16px 0;padding:16px;background:#e8f5e9;border-radius:14px;border:1px solid #a5d6a7;text-align:center}
-.done-banner .di{font-size:36px;margin-bottom:6px}
-.done-banner .dt{font-size:16px;font-weight:700;color:#1b5e20;margin-bottom:4px}
-.done-banner .ds{font-size:12px;color:#2e7d32;line-height:1.6}
-.dp1:has(.exck:checked):not(:has(.exck:not(:checked))) .done-banner,.dp2:has(.exck:checked):not(:has(.exck:not(:checked))) .done-banner,.dp3:has(.exck:checked):not(:has(.exck:not(:checked))) .done-banner,.dp4:has(.exck:checked):not(:has(.exck:not(:checked))) .done-banner,.dp5:has(.exck:checked):not(:has(.exck:not(:checked))) .done-banner,.dp6:has(.exck:checked):not(:has(.exck:not(:checked))) .done-banner{display:block}
 .info-card{margin:10px 16px 0;border-radius:12px;overflow:hidden;border:1px solid #e5e5ea}
 .info-card>summary{padding:10px 13px;background:#f2f2f7;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:12px;font-weight:600;color:#1c1c1e}
 .info-card>summary::-webkit-details-marker{display:none}
@@ -113,20 +102,6 @@ details[open]>summary .ic{transform:rotate(180deg)}
 .ss{font-size:10px;color:#aaa;margin-top:1px}
 .pb{font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;color:#fff}
 .pr{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-/* 로그 날짜 바 */
-.log-date-bar{display:flex;align-items:center;gap:8px;padding:8px 16px;background:var(--color-background-default,#f2f2f7);border-bottom:0.5px solid var(--color-border-tertiary);position:sticky;top:96px;z-index:8}
-.log-nav-btn{background:none;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);width:32px;height:32px;cursor:pointer;font-size:20px;color:var(--color-text-secondary);display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
-.log-date-center{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
-.log-date-txt{font-size:13px;font-weight:600;color:var(--color-text-primary)}
-.log-day-badge{font-size:10px;font-weight:600;color:#fff;border-radius:20px;padding:2px 10px;cursor:pointer;border:none;font-family:inherit}
-.log-day-badge:after{content:' ▾';opacity:.75}
-.log-type-pick{display:none;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;margin:0 0 6px;background:rgba(0,0,0,.03);border-radius:10px}
-.log-type-pick.open{display:grid}
-.log-type-pick .tp{display:flex;flex-direction:column;gap:2px;align-items:center;padding:7px 4px;border:1px solid rgba(0,0,0,.12);border-radius:9px;background:#fff;cursor:pointer;font-family:inherit}
-.log-type-pick .tp b{font-size:11px;font-weight:700;color:#fff;border-radius:20px;padding:2px 9px}
-.log-type-pick .tp small{font-size:9px;opacity:.7;line-height:1.25;text-align:center}
-.log-type-pick .tp.cur{outline:2px solid #085041;outline-offset:1px}
-.log-type-pick .tp-hint{grid-column:1/-1;font-size:10px;opacity:.65;line-height:1.4;text-align:center}
 /* 인바디 모달과 동일한 바텀시트 패턴으로 통일 (가운데 다이얼로그와 이원화되던 것 일원화) */
 .sync-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;align-items:flex-end}
 .sync-modal.open{display:flex}
@@ -153,7 +128,7 @@ details[open]>summary .ic{transform:rotate(180deg)}
 .ex-add-picker{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:12px 14px;margin-top:8px}
 .ex-custom-area{margin-top:4px}
 .ex-custom-area .ex-wrap{margin-bottom:8px}
-.ex-list .custom-ex>.ex-card{border-left:3px solid #E8A87C}
+
 .ex-del-btn{background:none;border:none;color:#c7c7cc;font-size:13px;line-height:1;padding:5px 7px;cursor:pointer;flex-shrink:0;margin-left:2px;border-radius:6px}
 .ex-del-btn:hover,.ex-del-btn:active{color:#D85A30;background:#fbeee9}
 .ex-swap-btn{background:none;border:none;font-size:13px;line-height:1;padding:5px 6px;cursor:pointer;flex-shrink:0;border-radius:6px;opacity:.85}
@@ -284,7 +259,6 @@ details[open]>summary .ic{transform:rotate(180deg)}
 .mz.subsel{fill-opacity:1;stroke:#08312a;stroke-width:2.2}
 .mm-vlbl{font-size:10px;fill:var(--color-text-tertiary);text-anchor:middle}
 .mm-info{margin-top:12px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px;background:var(--color-background-primary);min-height:70px}
-.mm-info-empty{font-size:12px;color:var(--color-text-tertiary);text-align:center;padding:16px 0}
 .mm-h{display:flex;align-items:center;gap:8px;margin-bottom:2px}
 .mm-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
 .mm-nm{font-size:15px;font-weight:800;color:var(--color-text-primary)}
@@ -319,7 +293,6 @@ details[open]>summary .ic{transform:rotate(180deg)}
 .mm-noex b{color:var(--color-text-secondary)}
 .mm-ex{font-size:11px;background:var(--color-background-secondary,#eef0f2);border:0.5px solid var(--color-border-tertiary);border-radius:14px;padding:4px 10px;color:var(--color-text-secondary)}
 .lib-wrap{padding:12px 16px 80px}
-.lib-intro{font-size:12px;color:var(--color-text-tertiary);line-height:1.5;margin-bottom:10px}
 .lib-search{width:100%;box-sizing:border-box;padding:9px 12px;border:0.5px solid var(--color-border-secondary);border-radius:10px;font-size:13px;margin-bottom:8px;background:var(--color-background-primary);color:var(--color-text-primary)}
 .lib-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .lib-chip{font-size:12px;padding:5px 12px;border-radius:16px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer}
@@ -639,11 +612,7 @@ details.plan-fold[open]>summary::after{content:'▴'}
 .dn-t1{font-size:14px;font-weight:800}
 .dn-t2{font-size:12px;opacity:.9;margin-top:2px}
 .dn-t3{font-size:11px;color:#7ee2c3;margin-top:2px}
-/* 세션 진행률 — 날짜 바 아래 얇은 바 (기록 기반 자동) */
-.log-progress{display:none;align-items:center;justify-content:center;gap:8px;padding:5px 16px 8px;background:#fff;border-bottom:1px solid #f0f0f0}
-.lp-bar{flex:0 1 240px;height:4px;background:#eceef0;border-radius:2px;overflow:hidden}
-.lp-fill{height:100%;border-radius:2px;transition:width .3s ease}
-.lp-txt{font-size:10px;font-weight:600;color:var(--color-text-tertiary);flex-shrink:0;font-variant-numeric:tabular-nums}
+
 /* 반복수 칩 — 값을 채운 뒤 별도 저장 버튼으로 확정 */
 .wl-rep-chips{display:none;gap:6px;margin-top:7px;align-items:center;flex-wrap:wrap}
 .wl-rep-chip-lbl{font-size:10px;color:var(--color-text-tertiary);font-weight:600;flex-shrink:0}
@@ -653,8 +622,6 @@ details.plan-fold[open]>summary::after{content:'▴'}
 /* 워밍업 세트 토글·칩 */
 .wl-set-chip.wu{opacity:.55;background:#f5f2ea;border-color:#e0d8c4;color:#8a7a55;text-decoration:none}
 /* 세션 노트 */
-.note-row{padding:0 16px 8px;background:#fff;border-bottom:1px solid #f0f0f0}
-.sess-note{width:100%;border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:7px 10px;font-size:12.5px;color:var(--color-text-secondary);background:#fafafa}
 .wr-note-row{font-size:11.5px;color:#636366;line-height:1.6;padding:2px 0}
 .wr-note-row b{color:#1c1c1e}
 /* 종목별 전체 히스토리 모달 */
@@ -685,18 +652,6 @@ details.plan-fold[open]>summary::after{content:'▴'}
 .gchk.ok{border-color:#3F6E15} .gchk.ok .gv{color:#3F6E15}
 .gchk.no{border-color:#B4531F} .gchk.no .gv{color:#B4531F} .gchk.no .gk{color:#B4531F}
 .ib-signal.ok{color:#27500A;background:#F0F6EA;border:0.5px solid #D8E8C8}
-/* 컨디션·수면 */
-.cond-row{display:flex;align-items:center;gap:8px;background:#F7F7F2;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:7px 10px;margin-bottom:8px;font-size:12px}
-.cond-lbl{color:#6b6b66;font-size:11px}
-.cond-dots{display:flex;gap:4px}
-.cond-dot{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e8e8e2;color:#9a9a94;font-size:11px;cursor:pointer;font-weight:600}
-.cond-dot.on{background:#3B6D11;color:#fff}
-.cond-sleep{width:66px;margin-left:auto;border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:4px 7px;font-size:12px;text-align:center}
-/* 브리핑 */
-.brief-card{background:#EAF1F8;border:0.5px solid #CBDDEE;border-radius:var(--border-radius-md);padding:8px 11px;margin-bottom:8px;font-size:12px;line-height:1.6}
-.brief-hd{font-size:11px;font-weight:600;color:#153A5E;margin-bottom:3px}
-.brief-line{color:#2c4a68}
-.brief-tgt{color:#185FA5;font-size:11px}
 /* PR 보드 */
 .pr-fold summary{cursor:pointer}
 .pr-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px}
@@ -731,11 +686,5 @@ details.plan-fold[open]>summary::after{content:'▴'}
 .prj-fast{color:#1F6B4A;font-weight:700}.prj-ontime{color:#7A5A12;font-weight:700}.prj-late{color:#A03C3C;font-weight:700}
 .tr-sleep{font-size:12px;line-height:1.6;color:#334a5e;background:#EEF4FA;border:0.5px solid #CFE0EE;border-radius:var(--border-radius-md);padding:10px 12px;margin-bottom:10px}
 
-/* Routine overview and persistent save status */
-.routine-home{margin:12px 0 16px;padding:16px;border:1px solid #cfe2dc;border-radius:16px;background:linear-gradient(130deg,#e8f4ef,#fff);color:#183e33}
-.routine-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.routine-eyebrow{font-size:12px;font-weight:700;letter-spacing:.02em}.routine-top label{font-size:12px}.routine-top select{max-width:180px;min-height:36px;border:1px solid #bfd6cc;border-radius:8px;background:#fff;padding:5px}
-#routine-brief{display:grid;gap:5px;margin:12px 0}#routine-brief b{font-size:18px}#routine-brief span{font-size:13px;line-height:1.5}#routine-brief small{font-size:12px;color:#496659;line-height:1.5}
-#sync-status{display:block;width:100%;border:0;border-top:1px solid #d8e7df;background:transparent;text-align:left;padding:10px 0 0;font-size:12px;color:#326c58;line-height:1.5;cursor:pointer}#sync-status[data-state="error"]{color:#a13820}#sync-status[data-state="pending"]{color:#805f17}
 #ph-label{font-weight:700}#ph-days{font-size:12px;color:#666;margin:6px 0}.plan-phase-track{height:5px;background:#e1e9e4;border-radius:5px;overflow:hidden}#ph-prog{height:100%;background:#258268}.prj-row{gap:12px;flex-wrap:wrap}.goal-chk .gk{font-size:12px}
 button:focus-visible,select:focus-visible{outline:3px solid #318268;outline-offset:3px}
-@media(max-width:480px){.routine-home{padding:13px}.day-lbl .dl{font-size:9px}.day-sel{gap:3px}}

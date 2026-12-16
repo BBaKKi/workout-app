@@ -16,15 +16,38 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   // Real input path: touching every exercise must not finish a 10-set plan.
   for(let i=0;i<4;i++){
    await p.locator('.af-current .ex-log-add-btn').click();await p.locator('.af-current .wl-kg-input').fill('20');await p.locator('.af-current .wl-rp-input').fill('10');await p.locator('.af-current .wl-confirm-btn').click();
+   assert((await p.locator('.rm-hint').textContent()).startsWith('다음은 2세트'));
    if(i<3)await p.locator('#focus-next').click();
   }
-  assert.equal(await p.locator('#done-toast').count(),0);assert((await p.locator('#log-progress').innerText()).includes('4/10본세트'));
+  assert.equal(await p.locator('#done-toast').count(),0);assert((await p.locator('#log-progress .lp-bar').getAttribute('aria-valuetext')).includes('4/10본세트'));
+  assert((await p.locator('#log-progress .lp-txt').innerText()).includes('4 / 10 세트'));
+  assert(!await p.locator('#next-unfinished').isVisible());
   assert.equal(await p.evaluate(()=>AppFeatures.weekly().matched),4);
   // Extra sets of one exercise and old warmups cannot complete missing targets.
   await p.evaluate(()=>{const s=ExLog.session();s.exercises[0].sets.push(...Array.from({length:7},()=>({weight:20,reps:10})));s.exercises[1].sets.push({weight:5,reps:12,warmup:true});ExLog.setSession(s);ExLog.refresh();ExLog._maybeSessionDone();});
   assert.equal(await p.locator('#done-toast').count(),0);assert.equal(await p.evaluate(()=>ExLog.sessionProgress().matched),6);
+  await p.locator('#focus-exercise').selectOption('0');
+  const saved=await p.evaluate(()=>JSON.stringify(ExLog.data));
+  await p.locator('#next-unfinished').click();
+  assert.equal(await p.locator('#focus-exercise').inputValue(),'1');
+  assert.equal(await p.evaluate(()=>JSON.stringify(ExLog.data)),saved);
+  await p.locator('#focus-toggle').click();assert(!await p.locator('.dp1 .ex-card[open]').count());
+  assert.match(await p.locator('.dp1 .ex-mini').first().innerText(),/완료/);
+  assert.doesNotMatch(await p.locator('.dp1 .ex-mini').nth(1).innerText(),/완료/);
+  await p.locator('#focus-toggle').click();assert(await p.locator('.af-current .ex-log-add-btn').isVisible());
+  // Complete the last exercise out of order. The first is already done. Wrap to the second.
+  await p.locator('#focus-exercise').selectOption('3');
+  const lastTarget=await p.evaluate(()=>AppFeatures.routine('Push A')[3].sets);
+  for(let i=1;i<lastTarget;i++){
+   await p.locator('.af-current .ex-log-add-btn').click();
+   await p.locator('.af-current .wl-kg-input').fill('20');await p.locator('.af-current .wl-rp-input').fill('10');
+   await p.locator('.af-current .wl-confirm-btn').click();
+  }
+  assert.match(await p.locator('.rm-hint').textContent(),/본세트 완료/);
+  await p.locator('#next-unfinished').click();assert.equal(await p.locator('#focus-exercise').inputValue(),'1');
   await p.evaluate(()=>{const s=ExLog.session();for(const row of AppFeatures.routine('Push A')){const ex=s.exercises.find(e=>e.name===row.name);while(ex.sets.filter(_isWorkSet).length<row.sets)ex.sets.push({weight:20,reps:10});}ExLog.setSession(s);ExLog.refresh();ExLog._maybeSessionDone();});
   assert((await p.locator('#done-toast').innerText()).includes('목표 본세트 완료'));assert.equal(await p.evaluate(()=>ExLog.sessionProgress().matched),10);
+  assert(!await p.locator('#next-unfinished').isVisible());
   // A legacy warmup remains a warmup when edited through the new working-set-only editor.
   await p.locator('#focus-exercise').selectOption('1');
   await p.locator('.af-current .wl-set-chip[data-i="1"]').click();await p.locator('.af-current .wl-rp-input').fill('14');await p.locator('.af-current .wl-confirm-btn').click();
