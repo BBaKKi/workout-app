@@ -60,7 +60,8 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.equal(await p.locator('#inbody-cards .plan-stat-card').first().locator('.plan-stat-bar').count(),0);
   assert((await p.locator('#inbody-projection').textContent()).includes('84kg · 달성 판정에서 제외'));
   const beforePrep=await p.evaluate(()=>JSON.stringify(ExLog.data));
-  assert(await p.locator('.dp1 .wu-card').isVisible());await p.locator('.dp1 .wu-card>summary').click();
+  assert(!await p.locator('.dp1 .wu-card').isVisible());await p.locator('#prep-toggle').click();
+  assert(await p.locator('.dp1 .wu-card').isVisible());assert.equal(await p.locator('#prep-toggle').getAttribute('aria-expanded'),'true');
   assert((await p.locator('.dp1 .wu-card').innerText()).includes('전완 월슬라이드'));
   assert((await p.locator('.dp1 .wu-card').innerText()).includes('Y 레이즈'));
   assert.equal(await p.evaluate(()=>JSON.stringify(ExLog.data)),beforePrep,'reading preparation must not create work sets');

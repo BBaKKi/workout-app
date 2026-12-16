@@ -134,6 +134,10 @@
         chip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.click();}};
       });
       $('#session-context').hidden = false;
+      WorkoutTools.renderUndo();
+      $('#session-extras').hidden=!['#sess-sum','#motiv-bar','#legday-note','#log-brief'].some(selector=>{
+        const node=$(selector);return node&&node.style.display!=='none'&&node.textContent.trim();
+      });
       const cond = ExLog.session().cond || {};
       for (const [id,value] of [['context-rate',cond.rate||''],['context-sleep',cond.sleep??''],['context-note',ExLog.session().note||'']]) {
         const input=$('#'+id);if(document.activeElement!==input)input.value=value;
@@ -153,7 +157,7 @@
       const skipped=document.createElement('div');skipped.id='skipped-exercises';skipped.className='af-card';$('.af-tools').after(skipped);
       const context=document.createElement('details');context.id='session-context';context.className='af-card';
       context.innerHTML='<summary>컨디션·수면·메모</summary><div class="af-fields"><label>컨디션<select id="context-rate"><option value="">미입력</option><option value="1">1 · 매우 낮음</option><option value="2">2 · 낮음</option><option value="3">3 · 보통</option><option value="4">4 · 좋음</option><option value="5">5 · 매우 좋음</option></select></label><label>수면 (시간)<input id="context-sleep" type="number" inputmode="decimal" min="0" max="24" step="0.5"></label></div><label>운동 메모<input id="context-note" maxlength="200" type="text" placeholder="오늘 운동에서 기억할 점"></label><p>이 날짜의 기록과 함께 동기화됩니다.</p>';
-      $('#weekly-report').before(context);
+      $('#weekly-report').before(context,$('#session-extras'));
       $('#context-rate').onchange=e=>{if(!RecordModel.activeDate(ExLog.date))return;if(e.target.value)ExLog.setCond(+e.target.value);else{const s=ExLog.session();s.cond||={};delete s.cond.rate;ExLog.data[ExLog.date]=s;WorkoutTools.touch(ExLog.date);}this.refresh();};
       $('#context-sleep').onchange=e=>{ExLog.setSleep(e.target.value);this.refresh();};$('#context-note').onchange=e=>ExLog.setNote(e.target.value);
       if (WorkoutTools.offeredResume) {
@@ -173,8 +177,11 @@
       // Place optional analysis below immediate results.
       const analysis=$('.tab-p .plan-wrap');
       analysis.append($('#weekly-report'));
-      analysis.insertAdjacentHTML('afterbegin','<div class="page-heading"><span class="page-kicker">YOUR PROGRESS</span><h1>기록의 흐름</h1><p>이번 주의 수행과 꾸준히 쌓인 변화를 확인하세요.</p></div>');
-      $('.tab-b .plan-wrap').insertAdjacentHTML('afterbegin','<div class="page-heading"><span class="page-kicker">MY WORKOUT NOTE</span><h1>나의 관리</h1><p>몸의 변화, 기록 백업, 시트 연결을 한곳에서.</p></div>');
+      analysis.insertAdjacentHTML('afterbegin','<div class="page-heading"><h1>기록의 흐름</h1></div>');
+      $('.tab-b .plan-wrap').insertAdjacentHTML('afterbegin','<div class="page-heading"><h1>나의 관리</h1><span class="management-version"></span></div>');
+      $('.management-version').textContent='v'+$('.brand-version').textContent;
+      // Keep conflicts above the weight form. Diagnostics and activity are available under Sync.
+      $('#sec-sync').append($('#connection-details').closest('section'),$('#sync-activity').closest('section'));
       for(const selector of ['#sec-sleep','#sec-block']){const heading=analysis.querySelector(selector);if(heading){const card=heading.nextElementSibling;analysis.append(heading);if(card)analysis.append(card);}}
       const nav=$('.top-nav');
       const resize=()=>document.documentElement.style.setProperty('--mobile-nav-height',nav.getBoundingClientRect().height+'px');

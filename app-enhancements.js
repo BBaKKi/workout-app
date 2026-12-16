@@ -94,19 +94,63 @@
    document.querySelectorAll('.day-panel').forEach(p=>this.sort(p));ExLog.injectTargets();ExLog.refresh();$('#routine-editor').close();this.announce('루틴 목표를 저장했어요.');return true;
   },
   announce(t){$('#af-status').textContent=t;},
-  toggleFocus(){this.focus=!this.focus;localStorage.setItem('focus_mode',JSON.stringify(this.focus));this.renderFocus();},
+  togglePrep(){
+   const panel=document.querySelector('.day-panel.dp'+(ExLog.PANEL_DAY.indexOf(this.activeDay())+1));
+   const prep=panel?.querySelector('.wu-card');if(!prep)return;
+   prep.open=!prep.open;
+   $('#prep-toggle').setAttribute('aria-expanded',String(prep.open));
+  },
+  toggleFocus(){
+   this.focus=!this.focus;localStorage.setItem('focus_mode',JSON.stringify(this.focus));
+   // The list is an overview. Leave a partially entered set open so it can still be finished.
+   if(!this.focus)document.querySelectorAll('.tab-w .ex-card[open]').forEach(card=>{
+    if(card.querySelector('.ex-log-input')?.style.display==='none')card.open=false;
+   });
+   this.renderFocus();
+  },
+  advanceExercise(){
+   const button=$('#next-unfinished');
+   if(!button?.dataset.name)return;
+   this.selected[this.activeDay()]=button.dataset.name;
+   this.renderFocus();
+   const control=$('.af-current .ex-log-add-btn');
+   if(control?.style.display==='none')$('.af-current .wl-kg-input')?.focus({preventScroll:true});
+   else control?.focus({preventScroll:true});
+   $('.af-tools').scrollIntoView({block:'start'});
+  },
   moveFocus(n){const day=this.activeDay(),rows=this.routine(day),at=Math.max(0,rows.findIndex(r=>r.name===this.selected[day]));this.selected[day]=rows[Math.max(0,Math.min(rows.length-1,at+n))]?.name;this.renderFocus();},
   renderFocus(){
    if(!this.ready)return;document.body.classList.toggle('af-focus',this.focus);$('#focus-toggle').textContent=this.focus?'전체 목록':'한 종목씩';$('#focus-toggle').setAttribute('aria-pressed',String(this.focus));
    const day=this.activeDay(),rows=this.routine(day),key=day+'|'+ExLog.date;
    if(this.focusDate!==key){this.focusDate=key;this.selected[day]=null;}
-   if(!rows.some(r=>r.name===this.selected[day]))this.selected[day]=rows.find(r=>{const e=(ExLog.activeData[ExLog.date]?.exercises||[]).find(e=>e.name===r.name);return (e?.sets||[]).filter(_isWorkSet).length<r.sets;})?.name||rows[0]?.name;
+   const prep=document.querySelector('.dp'+(ExLog.PANEL_DAY.indexOf(day)+1)+' .wu-card');
+   if(prep){
+    prep.id='prep-'+(ExLog.PANEL_DAY.indexOf(day)+1);
+    $('#prep-toggle').setAttribute('aria-controls',prep.id);
+    $('#prep-toggle').setAttribute('aria-expanded',String(prep.open));
+   }
+   const counts=ExLog.workingCounts();
+   const pending=r=>(counts.get(r.name)||0)<r.sets;
+   if(!rows.some(r=>r.name===this.selected[day]))this.selected[day]=rows.find(pending)?.name||rows[0]?.name;
    const at=rows.findIndex(r=>r.name===this.selected[day]), select=$('#focus-exercise');
-   select.innerHTML=rows.map((r,i)=>'<option value="'+i+'">'+(i+1)+' / '+rows.length+' · '+esc(ExLog.libByName(r.name)?.displayName||r.name)+'</option>').join('');select.value=String(at);select.disabled=!rows.length;
+   select.innerHTML=rows.map((r,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(ExLog.libByName(r.name)?.displayName||r.name)+' ('+(counts.get(r.name)||0)+'/'+r.sets+')</option>').join('');
+   select.value=String(at);select.disabled=!rows.length;
+   $('#focus-position').textContent=at<0?'운동 없음':(at+1)+' / '+rows.length;
+   const next=$('#next-unfinished');
+   next?.remove();
    $('#focus-prev').disabled=at<=0;$('#focus-next').disabled=at<0||at>=rows.length-1;
    document.querySelectorAll('.day-panel').forEach(panel=>{
     const pDay=ExLog.panelDayOf(panel);panel.querySelectorAll('.ex-wrap').forEach(w=>{const on=pDay===day&&nameOf(w)===this.selected[day];w.classList.toggle('af-current',on);if(on&&this.focus){const det=w.querySelector('details');if(det)det.open=true;}
      w.querySelector('.af-prev')?.remove();
+     if(!on||!this.focus||at<0||pending(rows[at]))return;
+     // Search in routine order, wrapping around for a machine that was busy earlier.
+     const to=[...rows.slice(at+1),...rows.slice(0,at)].find(pending);
+     if(!to)return;
+     const advance=next||document.createElement('button');
+     advance.type='button';advance.id='next-unfinished';advance.dataset.name=to.name;
+     advance.textContent='다음 운동 · '+(ExLog.libByName(to.name)?.displayName||to.name);
+     advance.onclick=()=>this.advanceExercise();
+     w.querySelector('.ex-log-top')?.append(advance);
     });
    });
   },
@@ -195,25 +239,33 @@
   },
   pretty(s){try{return JSON.stringify(JSON.parse(s),null,2);}catch(_){return s;}},
   async renderSyncStatus(){
-   const el=$('#sync-status');if(!el)return;const url=await ExLog.getScriptUrl(),ib=read('inbody_dirty',{}),w=read('daily_weight_dirty',{}),state=this.prefState(url),prefs=url&&(!state.base||!same(this.snapshot(),state.base));
+   const el=$('#sync-status');if(!el)return;el.title='저장 및 Google Sheets 연결 설정';const url=await ExLog.getScriptUrl(),ib=read('inbody_dirty',{}),w=read('daily_weight_dirty',{}),state=this.prefState(url),prefs=url&&(!state.base||!same(this.snapshot(),state.base));
    const pending=new Set([...ExLog._dirty,...ExLog._delQ.map(x=>x.date)]);const n=pending.size+Object.keys(ib).length+Object.keys(w).length+Object.keys(read('session_dirty_v1',{})).length+(prefs?1:0);
-   el.dataset.state=SafeStore.error||ExLog.syncMessage?'error':n||this.conflict||DataSync.conflicts.length?'pending':'ok';el.textContent=SafeStore.error||ExLog.syncMessage||(DataSync.conflicts.length?'기록 차이 '+DataSync.conflicts.length+'건 · 관리 탭에서 확인':'')||(ExLog._syncP?'전송 중 · 로컬 저장됨':this.conflict?'기록 전송됨 · 설정 선택 필요 (관리 탭)':url?n?'로컬 저장됨 · 전송 대기 '+n+'건':'Google Sheets 연결 · 전송 대기 없음':'이 기기에 저장 중 · Google Sheets 연결 설정');
+   el.dataset.state=SafeStore.error||ExLog.syncMessage?'error':n||this.conflict||DataSync.conflicts.length?'pending':'ok';el.textContent=SafeStore.error||ExLog.syncMessage||(DataSync.conflicts.length?'기록 차이 '+DataSync.conflicts.length+'건 · 관리 탭에서 확인':'')||(ExLog._syncP?'전송 중 · 로컬 저장됨':this.conflict?'기록 전송됨 · 설정 선택 필요 (관리 탭)':url?n?'로컬 저장됨 · 전송 대기 '+n+'건':'동기화 완료':'이 기기에 저장');
   },
   mount(){
-   const bar=document.createElement('section');bar.className='af-tools';bar.innerHTML='<div class="af-tool-row"><button id="focus-toggle" type="button" onclick="AppFeatures.toggleFocus()"></button><button type="button" onclick="AppFeatures.openEditor()">루틴 편집</button></div><div id="af-focus-nav"><button id="focus-prev" type="button" aria-label="이전 운동" onclick="AppFeatures.moveFocus(-1)">‹</button><select id="focus-exercise" aria-label="집중할 운동"></select><button id="focus-next" type="button" aria-label="다음 운동" onclick="AppFeatures.moveFocus(1)">›</button></div><div id="af-status" class="af-muted" role="status"></div>';
-   $('#log-progress').insertAdjacentElement('afterend',bar);
+   const bar=document.createElement('section');bar.className='af-tools';
+   bar.innerHTML='<div class="af-tool-row"><button id="focus-toggle" type="button" onclick="AppFeatures.toggleFocus()"></button><button id="prep-toggle" type="button" aria-expanded="false" onclick="AppFeatures.togglePrep()">준비운동</button></div>'+
+    '<div id="af-focus-nav"><button id="focus-prev" type="button" aria-label="이전 운동" onclick="AppFeatures.moveFocus(-1)">‹</button>'+
+    '<label class="focus-jump"><span id="focus-position" aria-hidden="true"></span><select id="focus-exercise" aria-label="운동 바로 선택"></select></label>'+
+    '<button id="focus-next" type="button" aria-label="다음 운동" onclick="AppFeatures.moveFocus(1)">›</button></div>'+
+    '<div id="af-status" class="af-muted" role="status"></div>';
+   $('#log-type-pick').after(bar);
    const weight=document.createElement('section');weight.className='af-card';weight.id='daily-weight';weight.innerHTML='<div class="af-card-title">일일 체중</div><div id="weight-summary"></div><form id="weight-form" class="af-weight-form"><label>측정일<input id="weight-date" type="date" required value="'+_todayKey()+'" max="'+_todayKey()+'"></label><label>체중 (kg)<input id="weight-value" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="84.0" required></label><button type="submit">저장</button></form><p id="weight-message" role="status"></p><p>가능하면 기상 후 같은 조건에서 측정하세요. 입력한 날만 평균에 포함하며, 인바디 기록은 별도로 보관해요.</p><details><summary>최근 14개 기록 · 수정/삭제</summary><div id="weight-history"></div></details>';
-   $('.tab-b .plan-wrap').prepend(weight);
-   const weekly=document.createElement('section');weekly.id='weekly-plan';weekly.className='af-card';$('.tab-p .plan-wrap').prepend(weekly);
+   $('.tab-b .plan-nav').after(weight);
+   const weekly=document.createElement('section');weekly.id='weekly-plan';weekly.className='af-card';$('.tab-p .plan-nav').after(weekly);
    const settings=document.createElement('section');settings.className='af-card';settings.innerHTML='<details><summary>기기 간 설정 동기화</summary><p id="settings-message" role="status"></p><button id="settings-sync-btn" type="button" onclick="AppFeatures.syncSettings()">설정 동기화</button><div id="settings-conflict" hidden><div id="settings-diff"></div><p>선택한 설정 전체를 적용해요. 시트 설정을 불러오기 전 현재 앱의 백업을 보관합니다.</p><div class="af-tool-row"><button id="settings-local" type="button" onclick="AppFeatures.syncSettings(\'local\')">이 기기 설정 사용</button><button id="settings-cloud" type="button" onclick="AppFeatures.syncSettings(\'cloud\')">시트 설정 불러오기</button></div></div></details>';
-   weight.insertAdjacentElement('afterend',settings);
+   $('#sec-sync').append(settings);
    const dialog=document.createElement('dialog');dialog.id='routine-editor';dialog.className='af-dialog';dialog.setAttribute('aria-labelledby','edit-title');dialog.innerHTML='<form id="routine-edit-form"><div class="af-dialog-head"><b id="edit-title">루틴 편집</b><button type="button" aria-label="닫기" onclick="document.getElementById(\'routine-editor\').close()">✕</button></div><label>운동일 <select id="edit-day">'+TRAINING_PLAN.cycle.map(d=>'<option>'+d+'</option>').join('')+'</select></label><p>PPL A/B 운동 순서를 유지해요. 운동별 세트와 반복 목표를 조절하세요.</p><p id="edit-hint"></p><div id="edit-rows"></div><p id="edit-error" role="alert"></p><div class="af-dialog-actions"><button type="button" onclick="document.getElementById(\'routine-editor\').close()">취소</button><button type="submit" class="af-primary">저장하고 적용</button></div></form>';
    document.body.appendChild(dialog);
    $('#routine-edit-form').addEventListener('submit',e=>this.saveEditor(e));$('#edit-day').addEventListener('change',e=>this.openEditor(e.target.value));$('#weight-form').addEventListener('submit',e=>this.saveWeight(e));
    $('#weight-history').addEventListener('click',e=>{const edit=e.target.closest('[data-edit-weight]'),del=e.target.closest('[data-delete-weight]');if(edit){const r=this.weights[edit.dataset.editWeight];$('#weight-date').value=r.date;$('#weight-value').value=r.wt;$('#weight-value').focus();}if(del)this.removeWeight(del.dataset.deleteWeight);});
    $('#focus-exercise').addEventListener('change',e=>{const day=this.activeDay();this.selected[day]=this.routine(day)[+e.target.value]?.name;this.renderFocus();});
    document.querySelectorAll('input[name="day"]').forEach(r=>r.addEventListener('change',()=>ExLog.browseDay(this.activeDay())));
-   document.querySelectorAll('.day-sel label').forEach(r=>r.addEventListener('click',()=>setTimeout(()=>this.renderFocus(),0)));
+   document.querySelectorAll('.day-sel label').forEach(r=>r.addEventListener('click',()=>{
+    if(document.getElementById(r.htmlFor).checked)ExLog.toggleTypePick(false);
+    requestAnimationFrame(()=>$('#log-day-badge').focus({preventScroll:true}));
+   }));
    this.ready=true;this.weights={...this.weights,...read('daily_weight_dirty',{})};document.querySelectorAll('.day-panel').forEach(p=>this.sort(p));this.renderFocus();this.renderWeights();this.renderWeekly();this.renderSettings();
   }
  };

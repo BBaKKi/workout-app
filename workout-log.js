@@ -7,16 +7,24 @@ const ExLog={
       panel.querySelector('.hbadge').textContent=day;
       panel.querySelector('.hbadge').style.background=DAY_COLORS_EL[day];
       panel.querySelector('.hinfo').textContent=TRAINING_PLAN.mode==='current'?TRAINING_PLAN.focus[day]+' · 복합 2–3분 / 고립 1–2분 휴식':'기존 편집 루틴 · 컨디션에 맞춰 진행';
-      const dn=panel.querySelector('.done-banner .dt');if(dn)dn.textContent=day+' 완료';
       const prep=panel.querySelector('.wu-card');if(prep){prep.querySelector('summary').textContent=/^Legs/.test(day)?'하체 준비 · 종아리·그립 체크':'어깨 움직임 준비 · 주 2–3회';prep.querySelector('.info-body').innerHTML=TRAINING_PLAN.preparation(day).map(([title,body])=>'<p><b>'+_esc(title)+'</b><br>'+_esc(body)+'</p>').join('');}
     });
     const select=document.getElementById('routine-profile');if(select)select.value=TRAINING_PLAN.mode;
     this.renderRoutineUI();
   },
   renderRoutineUI(){
-    const el=document.getElementById('routine-brief');if(!el)return;
-    const heading=document.querySelector('.session-heading h1');if(heading)heading.textContent=this.date===_todayKey()?'오늘의 운동':'날짜별 운동';
-    el.innerHTML='<b>올데이 · '+_esc(this.dayType(this.date))+'</b><span>PPL A/B 순환 · 본세트만 기록</span><small>휴식일 뒤에는 다음 순서를 이어가세요. 저장된 당일 계획은 그대로 유지됩니다.</small>';
+    const badge=document.getElementById('log-day-badge');
+    const shown=AppFeatures.activeDay(),recorded=this.dayType(this.date);
+    badge.textContent=shown;
+    badge.setAttribute('aria-label',shown+' · 루틴 선택');
+    const preview=document.getElementById('routine-preview');
+    preview.hidden=!this.hasSessionRecords()||shown===recorded||!RecordModel.activeDate(this.date);
+    if(!preview.hidden){
+      preview.querySelector('span').textContent=shown+' 미리보기 · 기록된 루틴은 '+recorded+'입니다.';
+      preview.querySelector('.preview-back').textContent=recorded+' 돌아가기';
+      preview.querySelector('.preview-change').textContent=shown+'로 분류 변경';
+    }
+    document.querySelectorAll('.day-sel label').forEach(l=>l.setAttribute('aria-pressed',String(document.getElementById(l.htmlFor).checked)));
     document.querySelectorAll('.day-panel .ex-wrap').forEach(w=>{
       const nm=(w.querySelector('.ex-nm')?.textContent||'').trim(),day=this.panelDayOf(w.closest('.day-panel')),p=this.prescription(nm,day);
       const tag=w.querySelector('.tag.t-s');if(!tag||!p)return;
@@ -254,10 +262,11 @@ const ExLog={
   dbCardInner(e,name){
     const rawName=name||(e&&e.name)||'';
     // Keep exact textContent: existing records are keyed by the full exercise name.
-    const split=rawName.indexOf(' · '),nm=split<0?_esc(rawName):'<span class="ex-location">'+_esc(rawName.slice(0,split+3))+'</span><span class="ex-title">'+_esc(rawName.slice(split+3))+'</span>';
+    const short=e?.displayName&&rawName.endsWith(' · '+e.displayName)?e.displayName:null;
+    const nm=short?'<span class="ex-location">'+_esc(rawName.slice(0,-short.length))+'</span><span class="ex-title">'+_esc(short)+'</span>':_esc(rawName);
     const tags=e?'<span class="tag t-s">'+_esc(e.sets||'')+'</span><span class="tag t-m">'+_esc(e.mus||'')+'</span>':'';
     const help=e?'':'<div class="exercise-coaching coach-unknown">직접 입력한 운동에는 등록된 수행 안내가 없어요.</div>';
-    return '<details class="ex-card"><summary><label class="ck-btn" onclick="event.stopPropagation()"><span class="ck-icon">✓</span></label><div class="ex-info"><div class="ex-nm">'+nm+'</div><div class="ex-meta">'+tags+'</div></div><span class="chev">▾</span></summary><div class="ex-detail">'+help+'</div></details>';
+    return '<details class="ex-card"><summary><div class="ex-info"><div class="ex-nm">'+nm+'</div><div class="ex-meta">'+tags+'</div></div><span class="chev">▾</span></summary><div class="ex-detail">'+help+'</div></details>';
   },
   _addDelBtn(card,name){
     const sm=card.querySelector('summary');if(!sm||card.querySelector('.ex-del-btn'))return;
@@ -351,7 +360,6 @@ const ExLog={
   },
   buildCardEl(name){
     const wrap=document.createElement('div');wrap.className='ex-wrap custom-ex';wrap.dataset.cname=name;
-    const newId='cx_'+Math.random().toString(36).slice(2,8);
     const match=[...document.querySelectorAll('.day-panel .ex-wrap:not(.custom-ex) .ex-nm')].find(el=>el.textContent.trim()===name);
     let card;
     if(match){
@@ -360,10 +368,8 @@ const ExLog={
     }else{
       const tmp=document.createElement('div');tmp.innerHTML=this.dbCardInner(this.libByName(name),name);card=tmp.firstElementChild;
     }
-    const cb=document.createElement('input');cb.type='checkbox';cb.className='exck';cb.id=newId;
-    const lbl=card.querySelector('.ck-btn');if(lbl){lbl.setAttribute('for',newId);lbl.setAttribute('onclick','event.stopPropagation()');}
     this._addDelBtn(card,name);this._addSwapBtn(card);
-    wrap.appendChild(cb);wrap.appendChild(card);
+    wrap.appendChild(card);
     const det=card.querySelector('.ex-detail');
     if(det&&!det.querySelector('.ex-log')){const log=document.createElement('div');log.className='ex-log';log.dataset.exname=name;log.innerHTML=this.makeLogHtml();det.appendChild(log);}
     return wrap;
@@ -404,8 +410,8 @@ const ExLog={
       });
       const old=list.querySelector('.day-reco');if(old)old.remove();
       if(!recos.length)return;
-      const card=document.createElement('div');card.className='day-reco';
-      card.innerHTML='<div class="reco-hd">💡 이번 주 운동 선택 참고<span class="reco-sub">회복 후 선택 · 추가 필수 아님</span></div>'+
+      const card=document.createElement('details');card.className='day-reco';
+      card.innerHTML='<summary class="reco-hd">보조 운동 추천</summary>'+
         recos.map(r=>{const st=(r.sets%1===0?r.sets:r.sets.toFixed(1));return '<div class="reco-item" onclick="ExLog.addEx(\''+r.name.replace(/'/g,"\\'")+'\',this)"><span class="reco-plus">＋</span><span class="reco-nm">'+r.name+'</span><span class="reco-why">'+r.muscle+' · '+st+'세트/주</span></div>';}).join('');
       list.appendChild(card);
     });
@@ -459,24 +465,34 @@ const ExLog={
   _markTiers(panel){AppFeatures.markPhases(panel);},
   _sortDay(panel){AppFeatures.sort(panel);},
 
-  prev(){const d=new Date(this.date+'T12:00:00');d.setDate(d.getDate()-1);this.date=_localKey(d);this.updateBar();this.injectTargets();this.refresh();},
-  next(){const d=new Date(this.date+'T12:00:00');d.setDate(d.getDate()+1);this.date=_localKey(d);this.updateBar();this.injectTargets();this.refresh();},
-
+  goDate(key){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(key)||!Number.isFinite(Date.parse(key)))return;
+    if(new Date(key).toISOString().slice(0,10)!==key)return;
+    this.date=key;this.updateBar();this.injectTargets();this.refresh();
+  },
+  moveDate(n){
+    const d=new Date(this.date+'T12:00:00');d.setDate(d.getDate()+n);this.goDate(_localKey(d));
+  },
+  prev(){this.moveDate(-1);},
+  next(){this.moveDate(1);},
   injectBar(){
-    const tabW=document.querySelector('.tab-body.tab-w');
-    if(!tabW||document.getElementById('ex-log-bar'))return;
-    const bar=document.createElement('div');
-    bar.className='log-date-bar';bar.id='ex-log-bar';
-    const day=this.dayType(this.date);
-    bar.innerHTML=`<button class="log-nav-btn" aria-label="이전 날짜" onclick="ExLog.prev()">‹</button><div class="log-date-center"><span class="log-date-txt" id="log-date-txt">${this.fmt(this.date)}</span><button type="button" class="log-day-badge" id="log-day-badge" onclick="ExLog.toggleTypePick()" title="루틴 직접 선택" style="background:${DAY_COLORS_EL[day]||'#888'}">${day}</button></div><button class="log-nav-btn" aria-label="다음 날짜" onclick="ExLog.next()">›</button>`;
-    const ds=tabW.querySelector('.day-sel');if(ds)ds.insertAdjacentElement('afterend',bar);else tabW.insertBefore(bar,tabW.firstChild);
-    // 루틴 직접 선택 패널 — 순환 추천과 별개로 언제든 수동 전환 가능하게 (날짜↔루틴 분리)
-    const pick=document.createElement('div');pick.className='log-type-pick';pick.id='log-type-pick';
-    bar.insertAdjacentElement('afterend',pick);
-    const prog=document.createElement('div');prog.className='log-progress';prog.id='log-progress';
-    pick.insertAdjacentElement('afterend',prog);
-    const brief=document.createElement('div');brief.className='log-brief';brief.id='log-brief';
-    prog.insertAdjacentElement('afterend',brief);
+    const input=document.getElementById('workout-date');
+    input.onchange=()=>{if(input.value)this.goDate(input.value);};
+    const close=e=>{
+      if(e.key!=='Escape')return;
+      const date=!document.getElementById('log-calendar').hidden;
+      this.toggleCalendar(false);this.toggleTypePick(false);
+      document.getElementById(date?'log-date-txt':'log-day-badge').focus({preventScroll:true});
+    };
+    for(const selector of ['.routine-home','#log-type-pick'])document.querySelector(selector).addEventListener('keydown',close);
+    this.updateBar();
+  },
+  toggleCalendar(force){
+    const calendar=document.getElementById('log-calendar'),show=force??calendar.hidden;
+    if(show)this.toggleTypePick(false);
+    calendar.hidden=!show;
+    document.getElementById('log-date-txt').setAttribute('aria-expanded',String(show));
+    if(show)document.getElementById('workout-date').value=this.date;
   },
   // ── 오늘의 브리핑: 카드를 펼치지 않아도 오늘의 도전(증량)·채우기 목표가 보이게. 기록된 종목은 목록에서 빠져 '남은 목표'로 동작 ──
   // ── 오늘 타입 추천: 기본은 순환 다음 타입. 타입별 '마지막 수행 경과일×2 + 담당 부위 주간 목표 부족 세트'를
@@ -518,19 +534,18 @@ const ExLog={
     const s=this.data[date];
     return !!s&&((s.exercises||[]).some(e=>(e.sets||[]).length)||(s.cardio||[]).length>0);
   },
-  // Tabs browse routines after recording starts. Only the date badge explicitly
-  // reclassifies the whole day; otherwise a stray tab click rewrites every row.
+  // A started day is read-only in preview until the user confirms reclassification.
   browseDay(t){
     if(!EL_CYCLE.includes(t))return;
     if(!this.hasSessionRecords())return this.switchDay(t);
-    this.syncPanel(t);this.refresh();
+    this.syncPanel(t);this.toggleTypePick(false);this.refresh();
   },
   prepareRecordingDay(t){
     if(!EL_CYCLE.includes(t))return false;
     const s=this.session();
     if(this._baseType(s.day)===t)return true;
     if(this.hasSessionRecords()){
-      AppFeatures.announce('이 날짜의 기록은 '+this._baseType(s.day)+'입니다. '+t+'로 기록하려면 날짜 옆 루틴 버튼에서 분류를 변경하세요. 입력값은 보관했습니다.');
+      AppFeatures.announce('이 날짜의 기록은 '+this._baseType(s.day)+'입니다. '+t+'로 기록하려면 위쪽의 분류 변경을 선택하세요. 입력값은 보관했습니다.');
       return false;
     }
     // A resume preference or remote pull may leave the visible panel different
@@ -543,7 +558,7 @@ const ExLog={
     if(t!==previous&&this.hasSessionRecords()&&!confirm(this.date+'의 기존 세트 전체 분류를 '+previous+' → '+t+'로 변경할까요? 중량·횟수·RPE·기록 시각은 그대로 유지됩니다.'))return;
     const s=this.session();s.day=t;this.setSession(s);
     this.syncPanel(t);                       // 화면 패널도 함께 이동 — 전환 후 손으로 탭을 찾지 않게
-    const p=document.getElementById('log-type-pick');if(p)p.classList.remove('open');
+    this.toggleTypePick(false);
     this.updateBar();this.injectTargets();this.refresh();
     this._syncSoon();
   },
@@ -554,28 +569,16 @@ const ExLog={
     try{const i=this.PANEL_DAY.indexOf(t);if(i<0)return;
       const r=document.getElementById('d'+(i+1));if(r&&!r.checked)r.checked=true;}catch(_){}
   },
-  toggleTypePick(){
-    const p=document.getElementById('log-type-pick');if(!p)return;
-    const open=!p.classList.contains('open');
-    p.classList.toggle('open',open);
-    if(open)this.renderTypePick();
-  },
-  renderTypePick(){
-    const p=document.getElementById('log-type-pick');if(!p)return;
-    const cur=this.dayType(this.date);
-    const started=((this.activeData[this.date]||{}).exercises||[]).some(e=>(e.sets||[]).length);
-    let h='';
-    EL_CYCLE.forEach(t=>{
-      const ago=this._lastDoneAgo(t),def=this._typeDeficit(t);
-      const agoTxt=ago>=999?'기록 없음':(ago===0?'오늘':ago+'일 전');
-      h+='<button type="button" class="tp'+(t===cur?' cur':'')+'" onclick="ExLog.switchDay(\''+t+'\')">'
-        +'<b style="background:'+(DAY_COLORS_EL[t]||'#888')+'">'+t+'</b>'
-        +'<small>'+agoTxt+(def>0?'<br>부족 '+def+'세트':'')+'</small></button>';
-    });
-    h+='<div class="tp-hint">'+(started
-      ? '⚠️ 오늘 이미 기록이 있습니다 — 타입만 바뀌고 기록은 그대로 유지됩니다.'
-      : '순환 순서와 무관하게 선택할 수 있습니다. 경과일이 길거나 부족 세트가 많은 쪽이 우선순위입니다.')+'</div>';
-    p.innerHTML=h;
+  toggleTypePick(force){
+    const p=document.getElementById('log-type-pick'),show=force??p.hidden;
+    if(show){
+      this.toggleCalendar(false);
+      p.querySelector('.tp-hint').textContent=this.hasSessionRecords()
+        ?'다른 루틴을 선택하면 먼저 미리 볼 수 있어요. 저장된 기록의 분류는 확인 후 변경됩니다.'
+        :'이 날짜에 진행할 루틴을 선택하세요.';
+    }
+    p.hidden=!show;
+    document.getElementById('log-day-badge').setAttribute('aria-expanded',String(show));
   },
   // ── 오늘의 준비도: 오늘 컨디션·수면 + 최근 운동일 RPE + 최근 7일 통증을 종합한 당일 강도 가이드 ──
   // '오늘 증량을 갈지'의 당일 판단. 점수제(좋음 +1/나쁨 −1)로 근거를 그대로 노출하고,
@@ -659,36 +662,46 @@ const ExLog={
     const panel=document.querySelector('.day-panel.dp'+(idx+1));if(!panel)return;
     const wrap=[...panel.querySelectorAll('.ex-wrap')].find(w=>(w.querySelector('.ex-nm')?.textContent.trim())===name);
     if(!wrap)return;
+    if(AppFeatures.focus){AppFeatures.selected[day]=name;AppFeatures.focusDate=day+'|'+this.date;AppFeatures.renderFocus();}
     const det=wrap.querySelector('details');if(det)det.open=true;
     if(wrap.scrollIntoView)wrap.scrollIntoView({behavior:'smooth',block:'start'});
   },
   // Plan targets and actual working sets share one completion calculation.
-  sessionProgress(day=this.dayType(this.date)){
-    const rows=AppFeatures.routine(day),counts=new Map();
+  workingCounts(){
+    const counts=new Map();
     for(const e of this.activeSession().exercises||[])counts.set(e.name,(counts.get(e.name)||0)+(e.sets||[]).filter(_isWorkSet).length);
+    return counts;
+  },
+  sessionProgress(day=this.dayType(this.date)){
+    const rows=AppFeatures.routine(day),counts=this.workingCounts();
     let total=0,matched=0,completed=0;
     for(const row of rows){const n=counts.get(row.name)||0;total+=row.sets;matched+=Math.min(n,row.sets);if(n>=row.sets)completed++;}
     return {total,matched,completed,exercises:rows.length,complete:total>0&&matched>=total};
   },
   renderProgress(){
     const el=document.getElementById('log-progress');if(!el)return;
-    const day=this.dayType(this.date),p=this.sessionProgress(day);
-    el.style.display=p.total?'flex':'none';if(!p.total)return;
-    el.innerHTML='<div class="lp-bar"><div class="lp-fill" style="width:'+Math.round(p.matched/p.total*100)+'%;background:'+(DAY_COLORS_EL[day]||'#085041')+'"></div></div><span class="lp-txt">'+p.matched+'/'+p.total+'본세트 · '+p.completed+'/'+p.exercises+'종목</span>';
+    const day=AppFeatures.activeDay(),p=this.sessionProgress(day);
+    el.hidden=!p.total;
+    if(!p.total)return;
+    const summary=p.matched+'/'+p.total+'본세트 · '+p.completed+'/'+p.exercises+'종목';
+    const region={'Push A':'가슴 · 어깨 · 삼두','Pull A':'등 · 후면 어깨 · 이두','Legs A':'허벅지 · 둔근','Push B':'어깨 · 가슴 · 삼두','Pull B':'등 · 후면 어깨 · 이두','Legs B':'둔근 · 햄스트링'}[day];
+    el.innerHTML='<span class="lp-region">'+(p.complete?'계획한 세트 완료':region)+'</span><span class="lp-txt"><b>'+p.matched+'</b> / '+p.total+' 세트</span>'+
+      '<div class="lp-bar" role="progressbar" aria-label="본세트 진행률" aria-valuemin="0" aria-valuemax="'+p.total+'" aria-valuenow="'+p.matched+'" aria-valuetext="'+summary+'"><div class="lp-fill" style="width:'+100*p.matched/p.total+'%"></div></div>';
+    el.title=summary;
   },
-
   updateBar(){
-    const p0=document.getElementById('log-type-pick');if(p0&&p0.classList.contains('open'))this.renderTypePick();
-    const t=document.getElementById('log-date-txt'),b=document.getElementById('log-day-badge');
-    const day=this.dayType(this.date);
-    if(t)t.textContent=this.fmt(this.date);
-    if(b){b.textContent=day;b.style.background=DAY_COLORS_EL[day]||'#888';}
-    const di=this.PANEL_DAY.indexOf(day); // 보는 날짜의 타입 패널로 동기화 (순환제)
-    if(di>=0){const r=document.getElementById('d'+(di+1));if(r&&!r.checked)r.checked=true;}
+    this.toggleTypePick(false);this.toggleCalendar(false);
+    const t=document.getElementById('log-date-txt'),day=this.dayType(this.date);
+    const date=new Date(this.date+'T12:00:00');
+    const today=_todayKey();
+    const prefix=this.date===today?'오늘 ':this.date.slice(0,4)===today.slice(0,4)?'':date.getFullYear()+'.';
+    t.textContent=prefix+(date.getMonth()+1)+'.'+date.getDate()+' ('+'일월화수목금토'[date.getDay()]+')';
+    t.setAttribute('aria-label',this.date+' · 날짜 선택');
+    this.syncPanel(day);
   },
 
   makeLogHtml(){
-    return`<div class="ex-log-top"><span class="ex-log-lbl">세트 기록</span><button class="ex-log-add-btn" onclick="ExLog.startSet(this)">＋ 세트</button></div><div class="ex-log-chips"><span class="ex-log-empty">기록 없음</span></div><div class="ex-log-input" style="display:none"><span class="ex-log-sn"></span><input type="number" class="wl-kg-input" placeholder="kg" step="2.5" inputmode="decimal"><span class="wl-set-x">×</span><input type="number" class="wl-rp-input" placeholder="회" inputmode="numeric" onkeydown="if(event.key==='Enter')ExLog.confirmSet(this)"><select class="wl-rpe-sel" title="이번 본세트 체감 강도 (선택)"><option value="">이번 세트 RPE · 선택</option><option value="7">7 · 약 3회 여유</option><option value="7.5">7.5 · 2–3회 여유</option><option value="8">8 · 약 2회 여유</option><option value="8.5">8.5 · 1–2회 여유</option><option value="9">9 · 약 1회 여유</option><option value="9.5">9.5 · 거의 한계</option><option value="10">10 · 추가 반복 불가</option></select><button class="wl-confirm-btn" onclick="ExLog.confirmSet(this)">세트 저장</button><button aria-label="통증 표시" class="wl-pain-btn" onclick="ExLog.togglePainSet(this)" title="이 세트에서 통증 발생 — 확정 전에 눌러두면 함께 저장됩니다">⚠️</button><button aria-label="세트 삭제" class="wl-del-btn" onclick="ExLog.deleteSet(this)" style="display:none" title="이 세트 삭제">🗑</button><button class="wl-cancel-btn" onclick="ExLog.cancelSet(this)">취소</button></div><div class="wl-rep-chips" style="display:none"></div>`;
+    return`<div class="ex-log-top"><span class="ex-log-lbl">세트 기록</span><button class="ex-log-add-btn" onclick="ExLog.startSet(this)">＋ 세트</button></div><div class="ex-log-chips"><span class="ex-log-empty">기록 없음</span></div><div class="ex-log-input" style="display:none"><span class="ex-log-sn"></span><input type="number" class="wl-kg-input" placeholder="kg" step="2.5" inputmode="decimal"><span class="wl-set-x">×</span><input type="number" class="wl-rp-input" placeholder="회" inputmode="numeric" onkeydown="if(event.key==='Enter')ExLog.confirmSet(this)"><div class="wl-rep-chips" style="display:none"></div><select class="wl-rpe-sel" title="이번 본세트 체감 강도 (선택)"><option value="">이번 세트 RPE · 선택</option><option value="7">7 · 약 3회 여유</option><option value="7.5">7.5 · 2–3회 여유</option><option value="8">8 · 약 2회 여유</option><option value="8.5">8.5 · 1–2회 여유</option><option value="9">9 · 약 1회 여유</option><option value="9.5">9.5 · 거의 한계</option><option value="10">10 · 추가 반복 불가</option></select><button class="wl-confirm-btn" onclick="ExLog.confirmSet(this)">세트 저장</button><button aria-label="통증 표시" class="wl-pain-btn" onclick="ExLog.togglePainSet(this)" title="이 세트에서 통증 발생 — 확정 전에 눌러두면 함께 저장됩니다">⚠️</button><button aria-label="세트 삭제" class="wl-del-btn" onclick="ExLog.deleteSet(this)" style="display:none" title="이 세트 삭제">🗑</button><button class="wl-cancel-btn" onclick="ExLog.cancelSet(this)">취소</button></div>`;
   },
 
   injectLogs(){
@@ -711,26 +724,13 @@ const ExLog={
       row.innerHTML=`<button class="ex-add-btn" onclick="ExLog.togglePicker(this)">＋ 운동 추가</button><div class="ex-add-picker" style="display:none"></div><div class="ex-custom-area"></div>`;
       panel.appendChild(row);
     });
-    // 컨디션(1~5)·수면(h) 기록 — 당일 준비도와 추세 해석을 위한 맥락 데이터
-    document.querySelectorAll('.day-panel').forEach(panel=>{
-      if(panel.querySelector('.cond-row'))return;
-      const cd=document.createElement('div');
-      cd.className='cond-row';
-      cd.innerHTML='<span class="cond-lbl">😴 컨디션</span><span class="cond-dots">'+[1,2,3,4,5].map(n=>'<button type="button" class="cond-dot" data-n="'+n+'" onclick="ExLog.setCond('+n+')">'+n+'</button>').join('')+'</span><input type="number" class="cond-sleep" step="0.5" min="0" max="14" inputmode="decimal" placeholder="수면 h" onchange="ExLog.setSleep(this.value)">';
-      panel.insertBefore(cd,panel.firstChild);
-      // 세션 노트 — 컨디션 점수로 못 담는 맥락(통증·특이사항·환경) 한 줄 기록
-      const nr=document.createElement('div');
-      nr.className='note-row';
-      nr.innerHTML='<input type="text" class="sess-note" maxlength="200" placeholder="📝 세션 메모 — 통증·특이사항·환경 (선택)" onchange="ExLog.setNote(this.value)">';
-      panel.insertBefore(nr,cd.nextSibling);
-    });
-    // 유산소 기록 (내장지방 목표의 두 번째 축 — 근볼륨과 분리 집계)
+    // The shared session context form handles sleep, readiness and notes for all six panels.
     document.querySelectorAll('.day-panel').forEach(panel=>{
       if(panel.querySelector('.cardio-row'))return;
       const cr=document.createElement('div');
       cr.className='cardio-row';
-      cr.innerHTML=`<div class="cardio-hd">🏃 유산소</div><div class="cardio-list"></div><button class="cardio-add" onclick="ExLog.toggleCardio(this)">＋ 유산소 기록</button><div class="cardio-form" style="display:none"><select class="cd-type"><option>걷기(LISS)</option><option>인클라인 워킹</option><option>자전거</option><option>러닝</option><option>수영</option><option>기타</option></select><label>시간 (분)<input type="number" class="cd-min" placeholder="분" inputmode="decimal" min="0.1" step="0.1"></label><label>거리 (km·선택)<input type="number" class="cd-km" min="0" step="0.01" inputmode="decimal"></label><label>경사 (%·선택)<input type="number" class="cd-incline" min="0" max="100" step="0.5" inputmode="decimal"></label><button class="cd-ok" onclick="ExLog.saveCardio(this)">기록</button></div>`;
-      const hint=document.createElement('p');hint.className='cardio-hint';hint.textContent=TRAINING_PLAN.cardioHint(this.panelDayOf(panel));cr.querySelector('.cardio-hd').after(hint);
+      cr.innerHTML=`<div class="cardio-hd">유산소</div><div class="cardio-list"></div><button class="cardio-add" onclick="ExLog.toggleCardio(this)">＋ 유산소 기록</button><div class="cardio-form" style="display:none"><select class="cd-type"><option>걷기(LISS)</option><option>인클라인 워킹</option><option>자전거</option><option>러닝</option><option>수영</option><option>기타</option></select><label>시간 (분)<input type="number" class="cd-min" placeholder="분" inputmode="decimal" min="0.1" step="0.1"></label><label>거리 (km·선택)<input type="number" class="cd-km" min="0" step="0.01" inputmode="decimal"></label><label>경사 (%·선택)<input type="number" class="cd-incline" min="0" max="100" step="0.5" inputmode="decimal"></label><button class="cd-ok" onclick="ExLog.saveCardio(this)">기록</button></div>`;
+      const hint=document.createElement('p');hint.className='cardio-hint';hint.textContent=TRAINING_PLAN.cardioHint(this.panelDayOf(panel));cr.querySelector('.cardio-form').prepend(hint);
       panel.appendChild(cr);
     });
   },
@@ -751,7 +751,7 @@ const ExLog={
     s.cardio.splice(i,1);this.setSession(s);this.refresh();if(this._syncSoon)this._syncSoon();
   },
   setCond(n){
-    const s=this.session();(s.cond=s.cond||{}).rate=n;this.data[this.date]=s;WorkoutTools.touch(this.date);this.renderCond();if(this._syncSoon)this._syncSoon();
+    const s=this.session();(s.cond=s.cond||{}).rate=n;this.data[this.date]=s;WorkoutTools.touch(this.date);if(this._syncSoon)this._syncSoon();
   },
   setSleep(v){
     const h=parseFloat(v);if(v!==''&&(!Number.isFinite(h)||h<0||h>24)){AppFeatures.announce('수면은 0–24시간으로 입력하세요.');return;}const s=this.session();
@@ -763,17 +763,6 @@ const ExLog={
     const t=String(v||'').trim().slice(0,200);
     if(t)s.note=t;else delete s.note;
     this.data[this.date]=s;WorkoutTools.touch(this.date);
-  },
-  renderCond(){
-    const ses=this.activeSession();const c=ses.cond||{};
-    document.querySelectorAll('.cond-row').forEach(row=>{
-      row.querySelectorAll('.cond-dot').forEach(d=>d.classList.toggle('on',+d.dataset.n<=(c.rate||0)));
-      const sl=row.querySelector('.cond-sleep');
-      if(sl&&document.activeElement!==sl)sl.value=c.sleep||'';
-    });
-    document.querySelectorAll('.sess-note').forEach(inp=>{
-      if(document.activeElement!==inp)inp.value=ses.note||'';   // 날짜 이동 시 해당 세션 노트 반영
-    });
   },
   // ── 수면 ↔ 퍼포먼스 상관: 최근 28일에서 수면 기록+본세트가 있는 날을 6.5h 기준으로 나눠 볼륨·RPE 비교 ──
   // 양쪽 표본이 3일 미만이면 침묵(우연 상관 방지). 인과 단정이 아니라 본인 데이터의 경향 제시가 목적.
@@ -930,7 +919,12 @@ const ExLog={
       }
     }
     if(wi)this._updateTotalHint(wi);
-
+    if(!WorkoutTools.restoring){
+      const rect=inp.getBoundingClientRect();
+      const dock=document.querySelector('.rest-mini.show')||document.querySelector('.top-nav');
+      const bottom=innerWidth<760?dock.getBoundingClientRect().top:innerHeight;
+      if(rect.bottom>bottom-10)inp.scrollIntoView({block:'center'});
+    }
   },
   // 렙 칩은 반복수만 채웁니다. 별도 저장 버튼으로 확정합니다.
   pickRep(btn,n){
@@ -1038,6 +1032,16 @@ const ExLog={
     this.refresh();
     if(isPR)this.showPR(log.dataset.exname);
     if(this.date===_todayKey()){this._askNotify();this.startRest(log.dataset.exname);}
+    const next=log.querySelector('#next-unfinished')||log.querySelector('.ex-log-add-btn');
+    const header=AppFeatures.focus?document.querySelector('.af-tools'):log.closest('.ex-card');
+    if(next&&header&&header.getBoundingClientRect().top<0){
+      const dock=document.querySelector('.rest-mini.show')||document.querySelector('.top-nav');
+      const bottom=innerWidth<760?dock.getBoundingClientRect().top:innerHeight;
+      // Keep the exercise name and action visible together when the viewport allows it.
+      const span=next.getBoundingClientRect().bottom-header.getBoundingClientRect().top;
+      if(span+24<bottom)header.scrollIntoView({block:'start'});
+      else next.scrollIntoView({block:'center'});
+    }
     this._maybeSessionDone();
     this._syncSoon();
   },
@@ -1250,9 +1254,16 @@ const ExLog={
     document.querySelectorAll('.ex-log').forEach(log=>{
       const ex=s.exercises.find(e=>e.name===log.dataset.exname);
       if(this.date>=TRAINING_PLAN.repDate)this.renderTarget(log);
-      this._updateMini(log,ex);                              // 접힘 상태 요약(지난 기록·오늘 세트) — 기록 없어도 갱신
       const chips=log.querySelector('.ex-log-chips');
       if(!chips)return;
+      const add=log.querySelector('.ex-log-add-btn'),completed=ex?.sets.filter(_isWorkSet).length||0;
+      const goal=this.prescription(log.dataset.exname,this.panelDayOf(log.closest('.day-panel')))?.sets;
+      const done=!!goal&&completed>=goal;
+      if(add){
+        add.textContent=done?'추가 세트':(completed+1)+'세트 기록';
+        add.classList.toggle('extra',done);
+      }
+      this._updateMini(log,completed,goal);
       if(!ex||!ex.sets.length){chips.innerHTML='<span class="ex-log-empty">기록 없음</span>';return;}
       // 신기록 세트 1개만 강조 — 로딩 종목은 e1RM 최고, 맨몸 종목은 reps 최고가 과거(다른 날) 최고를 넘으면 표시
       const pb=this._priorBest(ex.name);
@@ -1319,7 +1330,6 @@ const ExLog={
       else ln.style.display='none';
     }
     this.renderCardio();                                     // 유산소 목록 갱신
-    this.renderCond();                                       // 컨디션·수면 표시 갱신
     if(window.AppFeatures?.ready){AppFeatures.renderFocus();AppFeatures.renderWeekly();}
     if(window.WorkoutTools?.ready){WorkoutTools.restoreDrafts();WorkoutTools.remember();}
     if(window.InterfaceTools?.ready)InterfaceTools.refresh();
@@ -1339,14 +1349,16 @@ const ExLog={
     }
     return this._miniPrev[name]=str;
   },
-  _updateMini(log,ex){
+  _updateMini(log,completed,goal){
     const card=log.closest('details.ex-card');if(!card)return;
     const info=card.querySelector('summary .ex-info');if(!info)return;
     const parts=[];
     const prev=this._prevTopStr(log.dataset.exname);
+    if(completed){
+      const status=goal&&completed>=goal?'✓ 완료':'기록';
+      parts.push('<b>'+status+' '+completed+(goal?'/'+goal:'')+'세트</b>');
+    }
     if(prev)parts.push('지난 '+prev);
-    const n=ex?ex.sets.filter(_isWorkSet).length:0;
-    if(n)parts.push('오늘 <b>'+n+'</b>세트');
     let mini=info.querySelector('.ex-mini');
     if(!parts.length){if(mini)mini.remove();return;}
     if(!mini){mini=document.createElement('div');mini.className='ex-mini';info.appendChild(mini);mini.setAttribute('onclick','event.preventDefault();event.stopPropagation();ExLog.showHistory(this.closest(\'.ex-wrap\').querySelector(\'.ex-log\').dataset.exname)');mini.title='탭하면 이 종목 전체 기록';}
@@ -1682,7 +1694,7 @@ const ExLog={
     const same=prior.every(s=>s.weight===prior[0].weight);
     const repeat=guide?{repGoals:prior.map(s=>Math.min(cap,s.reps)),repLabel:same?'세트별 기준':'지난 중량 기준'}:{};
     if(guide&&!same)repeat.referenceWeights=prior.map(s=>s.weight);
-    const hold=(msg,extra={},plan=repeat)=>({html:prevLbl+' → <b>'+msg+'</b>'+note,up:false,cap,...plan,...extra});
+    const hold=(msg,extra={},plan=repeat)=>({html:prevLbl+' <b>'+msg+'</b>'+note,up:false,cap,...plan,...extra});
     if(sets.some(s=>s.pain)||this.readiness()?.lvl==='low')return hold('증량 보류 · 통증과 회복 상태 확인',{},{});
     if(ago>14)return hold('공백 후 재적응 · 여유 3회 남기는 중량부터',{},start);
     const hardest=Math.max(...sets.map(s=>s.rpe||0));
@@ -1961,30 +1973,6 @@ const ExLog={
       if(log)ch.innerHTML=this._gripChipHtml(log.dataset.exname);
     });
   },
-  injectBrief(){
-    document.querySelectorAll('.day-panel').forEach(panel=>{
-      let bc=panel.querySelector('.brief-card');
-      const lines=[];
-      panel.querySelectorAll('.ex-log[data-exname]').forEach(log=>{
-        if(lines.length>=3)return;
-        const name=log.dataset.exname;
-        if(!this.isCompound(name)||this.isTimed(name))return;
-        const prev=this.prevSession(name);
-        if(!prev||!prev.sets.length)return;
-        const top=prev.sets.reduce((a,b)=>(b.weight||0)>(a.weight||0)?b:a,prev.sets[0]);
-        const badge=log.closest('.ex-detail')?.querySelector('.ex-week-target');
-        const tgt=badge?.querySelector('b')?.textContent||'';
-        lines.push('<div class="brief-line"><b>'+name+'</b> 직전 '+top.weight+'×'+top.reps+(tgt?' <span class="brief-tgt">'+tgt+'</span>':'')+'</div>');
-      });
-      if(!lines.length){if(bc)bc.remove();return;}
-      if(!bc){
-        bc=document.createElement('div');bc.className='brief-card';
-        const anchor=panel.querySelector('.cond-row');
-        if(anchor)panel.insertBefore(bc,anchor.nextSibling);else panel.insertBefore(bc,panel.firstChild);
-      }
-      bc.innerHTML='<div class="brief-hd">📋 오늘의 앵커</div>'+lines.join('');
-    });
-  },
   renderTarget(log){
       const name=log.dataset.exname;
       const det=log.closest('.ex-detail');if(!det)return;
@@ -2008,7 +1996,7 @@ const ExLog={
           const values=sug.repGoals.map((n,i)=>'<span aria-label="'+(i+1)+'세트 '+n+'회"'+(i===done?' aria-current="step"':'')+'>'+n+'</span>').join(' › ');
           goals='<div class="wt-rep-plan">'+_esc(sug.repLabel)+' '+values+'회</div>';
         }
-        badge.innerHTML=message+goals+details;
+        badge.innerHTML=message.replace('</span> → ', '</span> ')+goals+details;
       }
   },
   injectTargets(){
@@ -2100,7 +2088,6 @@ const ExLog={
         gc.innerHTML=this._gripChipHtml(name);
       }else if(gc){gc.remove();}
     });
-    this.injectBrief();                                      // 목표 배지 주입 후 브리핑 갱신
   },
   weekStats(){
     const today=new Date(this.date+'T12:00:00');
@@ -2120,9 +2107,17 @@ const ExLog={
   startRest(name,secOverride){
     this.stopRest();
     const total=secOverride||this.restSec(name);
-    // 다음 세트 목표 힌트 — suggestTarget 재사용, "지난: …" 프리픽스는 떼고 행동 지시부만 미니바에 표시
+    // Only show the next prescribed work set, a caution or completion in the timer.
+    const sets=this.activeSession().exercises.find(e=>e.name===name)?.sets?.filter(_isWorkSet)||[];
+    const day=this.dayType(this.date),goal=this.prescription(name,day)?.sets;
     let hint='';
-    try{const sug=this.suggestTarget(name);if(sug)hint=String(sug.html).replace(/<span class="wt-prev">[\s\S]*?<\/span>\s*(→\s*)?/,'');}catch(_){}
+    if(sets.some(s=>s.pain))hint='통증이 있으면 이 운동을 멈추고 상태를 확인하세요.';
+    else if(goal&&sets.length>=goal)hint='예정 본세트 완료 · '+sets.length+'세트 기록';
+    else if(sets.some(s=>s.rpe>8))hint='횟수 추가 보류 · 충분히 쉬고 필요하면 부하를 낮추세요.';
+    else if(goal){
+      const target=this.suggestTarget(name,day),reps=target?.repGoals?.[sets.length];
+      hint='다음은 '+(sets.length+1)+'세트'+(reps?' · '+target.repLabel+' '+reps+'회':'');
+    }
     this.rest={name,endAt:Date.now()+total*1000,total,int:setInterval(()=>this.tickRest(),500),hint,notified:false};
     this.tickRest();
   },
@@ -2134,7 +2129,8 @@ const ExLog={
       m.setAttribute('role','region');m.setAttribute('aria-label','세트 사이 휴식');
       m.innerHTML='<button type="button" class="rm-toggle" aria-expanded="false" aria-controls="rest-controls" onclick="ExLog.toggleRest()"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 4V2m0 7v5l3 2"/></svg><span class="rm-label">휴식</span><span class="rm-time" role="timer" aria-live="off">0:00</span><span class="rm-chevron" aria-hidden="true">⌃</span></button><div class="rm-controls" id="rest-controls" hidden><span class="rm-nm"></span><div class="rm-hint"></div><div class="rm-actions"><button type="button" class="rm-btn" onclick="ExLog.addRest(30)">+30초</button><button type="button" class="rm-btn rm-end" onclick="ExLog.skipRest()">휴식 끝내기</button></div></div><div class="rm-track" aria-hidden="true"><div class="rm-bar"></div></div><span class="visually-hidden rm-status" role="status"></span>';
       m.addEventListener('keydown',e=>{if(e.key==='Escape'){this.toggleRest(false);m.querySelector('.rm-toggle').focus();}});
-      document.body.appendChild(m);
+      // Anchor to the navigation itself. Its border already accounts for safe area and text size.
+      document.querySelector('.top-nav').appendChild(m);
     }
     return m;
   },
@@ -2151,17 +2147,17 @@ const ExLog={
     mini.classList.toggle('done',remain<=0);
     mini.querySelector('.rm-label').textContent=remain?'휴식':'완료';
     mini.querySelector('.rm-nm').textContent=this.libByName(r.name)?.displayName||r.name;
-    if(mini._hint!==r.hint){mini.querySelector('.rm-hint').innerHTML=r.hint?('다음 세트 · '+r.hint):'';mini._hint=r.hint;}
+    if(mini._hint!==r.hint){mini.querySelector('.rm-hint').textContent=r.hint||'';mini._hint=r.hint;}
     mini.querySelector('.rm-time').textContent=Math.floor(remain/60)+':'+String(remain%60).padStart(2,'0');
     mini.querySelector('.rm-bar').style.width=(r.total?Math.min(100,remain/r.total*100):0)+'%';
-    if(remain<=0&&!wasDone)mini.querySelector('.rm-status').textContent='휴식이 끝났어요. 다음 세트를 준비하세요.';
+    if(remain<=0&&!wasDone)mini.querySelector('.rm-status').textContent='휴식이 끝났어요.';
     if(remain>0&&wasDone)mini.querySelector('.rm-status').textContent='휴식 시간을 늘렸어요.';
     if(remain<=0&&r.int){
       clearInterval(r.int);r.int=null;
       try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(_){}
       if(!r.notified){
         r.notified=true;
-        try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification('휴식 끝',{body:'다음 세트: '+r.name,tag:'rest-timer'});}catch(_){}
+        try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification('휴식 끝',{body:this.libByName(r.name)?.displayName||r.name,tag:'rest-timer'});}catch(_){}
       }
       // A previous timeout must never close a new timer for the same exercise.
       setTimeout(()=>{if(this.rest===r&&!r.int)this.stopRest();},8000);
