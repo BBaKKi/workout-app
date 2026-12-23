@@ -672,19 +672,19 @@ const ExLog={
     for(const e of this.activeSession().exercises||[])counts.set(e.name,(counts.get(e.name)||0)+(e.sets||[]).filter(_isWorkSet).length);
     return counts;
   },
-  sessionProgress(day=this.dayType(this.date)){
-    const rows=AppFeatures.routine(day),counts=this.workingCounts();
+  sessionProgress(day=this.dayType(this.date),rows=AppFeatures.routine(day)){
+    const counts=this.workingCounts();
     let total=0,matched=0,completed=0;
     for(const row of rows){const n=counts.get(row.name)||0;total+=row.sets;matched+=Math.min(n,row.sets);if(n>=row.sets)completed++;}
     return {total,matched,completed,exercises:rows.length,complete:total>0&&matched>=total};
   },
   renderProgress(){
     const el=document.getElementById('log-progress');if(!el)return;
-    const day=AppFeatures.activeDay(),p=this.sessionProgress(day);
+    const day=AppFeatures.activeDay(),rows=AppFeatures.routine(day),p=this.sessionProgress(day,rows);
     el.hidden=!p.total;
     if(!p.total)return;
     const summary=p.matched+'/'+p.total+'본세트 · '+p.completed+'/'+p.exercises+'종목';
-    const region={'Push A':'가슴 · 어깨 · 삼두','Pull A':'등 · 후면 어깨 · 이두','Legs A':'허벅지 · 둔근','Push B':'어깨 · 가슴 · 삼두','Pull B':'등 · 후면 어깨 · 이두','Legs B':'둔근 · 햄스트링'}[day];
+    const region={'Push A':'가슴 · 어깨 · 삼두','Pull A':'등 · 후면 어깨 · 이두','Legs A':'허벅지 · 둔근','Push B':'어깨 · 가슴 · 삼두','Pull B':'등 · 후면 어깨 · 이두','Legs B':'둔근 · 햄스트링'}[day]+(day==='Legs B'&&TRAINING_PLAN.hasAdduction(rows)?' · 내전근':'');
     el.innerHTML='<span class="lp-region">'+(p.complete?'계획한 세트 완료':region)+'</span><span class="lp-txt"><b>'+p.matched+'</b> / '+p.total+' 세트</span>'+
       '<div class="lp-bar" role="progressbar" aria-label="본세트 진행률" aria-valuemin="0" aria-valuemax="'+p.total+'" aria-valuenow="'+p.matched+'" aria-valuetext="'+summary+'"><div class="lp-fill" style="width:'+100*p.matched/p.total+'%"></div></div>';
     el.title=summary;
