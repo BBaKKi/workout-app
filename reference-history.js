@@ -36,7 +36,11 @@
    if($('#reference-history').open)this.render();
    const templateDate=RecordModel.activeDate(ExLog.date)?ExLog.date:_todayKey();
    let total=0;
-   const rows=TRAINING_PLAN.cycle.map((day,i)=>{const plan=AppFeatures.templateRoutine(day,templateDate),sets=plan.reduce((n,r)=>n+r.sets,0);total+=sets;return '<button type="button" data-routine-day="'+i+'"><b>'+(i+1)+'/6 · '+day+'</b><span>'+esc(TRAINING_PLAN.focus[day])+'</span><small>'+plan.length+'종목 · '+sets+'세트</small></button>';});
+   const rows=TRAINING_PLAN.cycle.map((day,i)=>{
+    const plan=AppFeatures.templateRoutine(day,templateDate),sets=plan.reduce((n,r)=>n+r.sets,0);
+    total+=sets;
+    return '<button type="button" data-routine-day="'+i+'"><b>'+(i+1)+'/6 · '+day+'</b><span>'+esc(TRAINING_PLAN.focusFor(day,plan))+'</span><small>'+plan.length+'종목 · '+sets+'세트</small></button>';
+   });
    $('#routine-week-grid').innerHTML=rows.join('');
    $('#routine-cycle-total').textContent='헬스장 6세션 합계 '+total+'본세트 · 준비운동 미기록. 한 주에 모두 마칠 의무량은 아닙니다.';
    $('#home-core-routine').hidden=templateDate<TRAINING_PLAN.revisionDate;

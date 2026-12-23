@@ -68,7 +68,26 @@
  const reviewed=plan=>Object.fromEntries(cycle.map(day=>[day,plan[day].map(([name,sets])=>{
   const {min,max}=repsFor(name);return [name,sets,min,max];
  })]));
- const items=reviewed(decemberItems),withCustomCrunch=reviewed(decemberWithCrunch);
+ const repItems=reviewed(decemberItems),repItemsWithCrunch=reviewed(decemberWithCrunch);
+ const reviewDate='2026-12-24';
+ const machineReview={
+  'Pull A':{'db-curl':['cybex-arm-curl',2,10,15]},
+  'Push B':{'hammer-horizontal':['technogym-pure-chest-press',2,8,12]}
+ };
+ const adduction=station('forward-combo-adduction');
+ // Keep adduction independent of the hip thrust and of any custom core exercise.
+ function reviewRoutine(base){
+  const plan=applyChanges(base,machineReview);
+  const legs=plan['Legs B'];
+  plan['Legs B']=[
+   ...inOrder(legs,['booty-hip-thrust','cybex-45-legpress','booty-loaded-back-extension','lexco-masterpro-curl']),
+   [adduction,2,12,20],...legs.filter(([name])=>name===crunch)
+  ];
+  return plan;
+ }
+ // Editor values saved before 12/16 still need their original ranges for comparison.
+ const legacyReview=reviewRoutine(decemberItems),legacyReviewWithCrunch=reviewRoutine(decemberWithCrunch);
+ const items=reviewed(legacyReview),withCustomCrunch=reviewed(legacyReviewWithCrunch);
  function hasCustomCrunch(plan,day){
   if(day!=='Legs B'&&day!=='Push A')return false;
   const saved=plan?.[day];
@@ -85,15 +104,20 @@
   if(!isBalanced(date))return novemberItems;
   if(date&&date<revisionDate)return balancedItems;
   const custom=hasCustomCrunch(plan,day);
+  if(!date||date>=reviewDate){
+   if(legacyReps)return custom?legacyReviewWithCrunch:legacyReview;
+   return custom?withCustomCrunch:items;
+  }
   if(legacyReps||date&&date<repDate)return custom?decemberWithCrunch:decemberItems;
-  return custom?withCustomCrunch:items;
+  return custom?repItemsWithCrunch:repItems;
  };
  const focus={'Push A':'가슴·측면 어깨 · 푸시다운','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 오버헤드 삼두','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
  const lib=window.EXERCISE_LIBRARY||[];
  const canonical=n=>{const e=lib.find(e=>e.name===n)||lib.find(e=>(e.aka||[]).includes(n));return e?e.name:n;};
  // The declared day sequence is the training order; library priority is only explanatory.
  const makeDefaults=rows=>Object.fromEntries(cycle.map(day=>[day,Object.fromEntries(rows[day].map(x=>[x[0],{sets:x[1],min:x[2],max:x[3]}]))]));
- const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,decemberItems,decemberWithCrunch,withCustomCrunch,items].map(rows=>[rows,makeDefaults(rows)]));
+ const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,decemberItems,decemberWithCrunch,
+  repItems,repItemsWithCrunch,legacyReview,legacyReviewWithCrunch,withCustomCrunch,items].map(rows=>[rows,makeDefaults(rows)]));
  const defaultsAt=(date,plan,day,legacyReps)=>dosesByRevision.get(itemsAt(date,plan,day,legacyReps));
  const defaults=defaultsAt();
  const config={start:'2026-10-12',end:'2026-12-31',weightMin:83.5,weightMax:84.5};
@@ -108,7 +132,9 @@
  const aliasesFor=edits=>Object.fromEntries(Object.entries(edits).map(([day,rows])=>[day,Object.fromEntries(Object.entries(rows).map(([old,[next]])=>[station(next),station(old)]))]));
  const equipmentSlots=aliasesFor(equipmentChanges);
  const restoredSlots=aliasesFor(curlRestore);
+ const reviewedSlots=aliasesFor(machineReview);
  const revisions=[
+  {date:reviewDate,slots:reviewedSlots,before:dosesByRevision.get(repItems)},
   {date:revisionDate,slots:restoredSlots,before:dosesByRevision.get(equipmentItems)},
   {date:revisionDate,slots:equipmentSlots,before:dosesByRevision.get(balancedItems)},
   {date:balanceDate,slots:aliasesFor(balanceChanges),before:dosesByRevision.get(novemberItems)},
@@ -118,7 +144,8 @@
  function slotHistory(day,original,date){
   let name=original;
   const history=[];
-  const keepTuned=(!date||date>=revisionDate)&&!!(restoredSlots[day]?.[original]||equipmentSlots[day]?.[original]);
+  const keepTuned=(!date||date>=reviewDate)&&!!reviewedSlots[day]?.[original]||
+   (!date||date>=revisionDate)&&!!(restoredSlots[day]?.[original]||equipmentSlots[day]?.[original]);
   for(const revision of revisions){
    if(date&&revision.date&&date<revision.date)continue;
    const prior=revision.slots[day]?.[name];
@@ -128,10 +155,26 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:repDate+'.allday.2',revisionDate,repDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:reviewDate+'.allday.1',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
-  exercisesFor(day,date,plan){return date<equipmentDate?[]:(itemsAt(date,plan,day)[day]||[]).map(x=>x[0]);},
+  exercisesFor(day,date,plan){
+   if(date<equipmentDate)return [];
+   const names=(itemsAt(date,plan,day)[day]||[]).map(x=>x[0]);
+   if(day!=='Legs B'||!names.includes(adduction))return names;
+   const saved=plan?.[day];
+   // An alternate inner-thigh machine explicitly added or swapped in already fills this slot.
+   if(saved&&!saved.swap?.[adduction]&&!saved.config?.[adduction]&&!saved.add?.includes(adduction)){
+    const alternate=station('combo-a-adduction');
+    const inUse=names.concat(saved.add||[]).some(n=>!saved.rm?.includes(n)&&(saved.swap?.[n]||n)===alternate);
+    if(inUse)return names.filter(n=>n!==adduction);
+   }
+   return names;
+  },
+  hasAdduction(rows){return rows.some(r=>window.GymInventory.find(r.name)?.vol?.p==='내전근');},
+  focusFor(day,rows){
+   return day==='Legs B'&&this.hasAdduction(rows)?'둔근 · 햄스트링 · 내전근':focus[day];
+  },
   defaultsFor(day,date,plan,legacyReps){return defaultsAt(date,plan,day,legacyReps)[day];},
   cardio:{sessions:3,min:20,max:25},
   preparation(day){return /^Legs/.test(day)?[
@@ -139,7 +182,7 @@
    ['시티드 레그컬','무릎 옆을 회전축에 맞추고 허벅지 패드·등받이로 몸을 고정합니다. 발목은 편안한 각도를 유지하고, 종아리가 먼저 지치면 중량과 롤러 위치를 다시 맞추세요.'],
    ['그립이 먼저 풀리면','로디드 백 익스텐션도 손잡이를 잡아야 합니다. 손이 먼저 풀리면 중량·손잡이·스트랩 체결을 확인하고, 하체가 한계에 도달한 것으로 판단해 증량하지 않습니다.']
   ].concat(day==='Legs B'?[
-   ['뒤쪽 하체의 역할 나누기','백 익스텐션은 고관절을 접었다 펴기, 시티드 컬은 무릎 굽히기, 힙 쓰러스트는 둔근 중심 고관절 펴기입니다. 서로의 기록과 중량을 합치지 않습니다.'],
+   ['둔근과 허벅지 안쪽','힙 쓰러스트는 골반을 들어 엉덩이를 조이고, 내전은 허벅지 안쪽으로 패드를 모읍니다. 힙 쓰러스트 자리가 없으면 레그프레스를 먼저 하고, 자리가 나면 돌아오세요.'],
    ['백 익스텐션 · 몸통과 골반','패드가 골반 접힘선을 막지 않게 맞춥니다. 무릎 각도와 등의 모양을 유지하며 고관절에서 접고, 몸통과 다리가 이어지는 지점까지만 올라옵니다. 허리를 뒤로 젖히거나 팔꿈치를 굽혀 손잡이를 당기지 않습니다.']
   ]:[]):[
    ['주 2–3회 · 약 5분','상체 운동 전 아래 두 동작을 맨손이나 아주 가볍게 연습합니다. 4회 이상 더 할 여유를 남기고 본운동 전에 지치지 않게 하세요. 본세트와 별도로 진행하는 준비동작입니다.'],
@@ -149,7 +192,7 @@
   ].concat(day==='Push B'?[
    ['오버헤드 삼두 · 머신 대안','위팔을 머리 옆에 두고 갈비뼈·골반 정렬을 유지합니다. 가벼운 부하에서도 허리를 젖혀야 팔이 올라가면 종목 교체에서 Paramount 또는 Cybex 트라이셉스 암 익스텐션을 선택하세요. 머신 기록의 kg을 케이블에 그대로 적용하지 않습니다.'],
    ['가슴 플라이 · 한 자리 선택','펙덱 자리는 Gymleco 인클라인 플라이나 케이블 플라이로 교체할 수 있습니다. 플라이를 추가하기보다 같은 자리를 바꾸고, 새 기구의 중량은 따로 정합니다.']
-  ]:day==='Pull B'?[
+  ]:/^Pull /.test(day)?[
    ['Cybex 암컬 자리가 없을 때','암컬 카드의 교체 목록에서 케이블 바이셉스 컬을 고르고 ‘이 날짜만’을 누르세요.']
   ]:[]);},
   cardioHint(day){return (/^Legs/.test(day)?'하체 날은 웨이트 우선. 추가 유산소는 필수가 아니며 가벼운 걷기 정도로 마칩니다. ':'상체 운동 후 주 '+this.cardio.sessions+'회, 회당 '+this.cardio.min+'–'+this.cardio.max+'분부터 시작하세요. ')+

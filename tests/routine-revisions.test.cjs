@@ -21,7 +21,8 @@ test('historical templates remain stable between revision dates',()=>{
  assert.deepEqual(all('2026-11-02'),all('2026-11-16'));
  assert.deepEqual(all('2026-11-17'),all('2026-12-02'));
  assert.deepEqual(all('2026-12-03'),all('2026-12-15'));
- assert.deepEqual(all('2026-12-16'),all('2026-12-31'));
+ assert.deepEqual(all('2026-12-16'),all('2026-12-23'));
+ assert.deepEqual(all('2026-12-24'),all('2027-01-08'));
  assert.deepEqual(all('2026-10-17'),[[],[],[],[],[],[]]);
  assert.equal(c.rows('Push B','2026-11-01').at(-1).name,c.name('cable-overhead'));
  assert.equal(c.rows('Push B','2026-11-16').at(-1).name,c.name('paramount-triceps'));
@@ -103,7 +104,7 @@ test('December uses the Cybex curl and omits the home core exercise from gym vol
  assert.deepEqual(dose('Push B','standing-lateral-raise-machine',after),dose('Push B','db-lateral',before));
  for(const day of c.TRAINING_PLAN.cycle){
   const rows=c.rows(day,after);
-  assert.deepEqual(plain(c.TRAINING_PLAN.exercises[day]),plain(rows.map(r=>r.name)));
+  assert.deepEqual(plain(c.TRAINING_PLAN.exercisesFor(day,after)),plain(rows.map(r=>r.name)));
   if(['Legs A','Pull A'].includes(day))assert.deepEqual(plain(rows),plain(c.rows(day,before)));
  }
  const fly=c.name('cable-rear'),extra=c.name('pec-deck-fly');
@@ -112,6 +113,55 @@ test('December uses the Cybex curl and omits the home core exercise from gym vol
  assert.deepEqual([second.name,second.sets,second.min,second.max],[fly,2,15,18]);
  assert.equal(c.rows('Push A',after).at(-1).name,extra);
  assert.equal(ids('Push A',after)[1],'standing-lateral-raise-machine');
+});
+test('December 24 adds two independent adductor sets and keeps each upper body dose',()=>{
+ const c=fixture(),p=c.TRAINING_PLAN,before='2026-12-23',after='2026-12-24';
+ const describe=day=>plain(c.rows(day,after).map(r=>[c.GymInventory.find(r.name).id,r.sets,r.min,r.max]));
+ assert.deepEqual(describe('Legs B'),[
+  ['booty-hip-thrust',2,10,15],['cybex-45-legpress',3,10,15],['booty-loaded-back-extension',2,10,15],
+  ['lexco-masterpro-curl',3,10,15],['forward-combo-adduction',2,12,20]
+ ]);
+ assert.deepEqual(describe('Pull A').at(-1),['cybex-arm-curl',2,10,15]);
+ assert.deepEqual(describe('Push B')[2],['technogym-pure-chest-press',2,8,12]);
+ assert.deepEqual(plain(p.cycle.map(day=>c.rows(day,after).reduce((n,r)=>n+r.sets,0))),[10,11,11,11,10,12]);
+ assert.deepEqual(plain(p.targets(after)),{...plain(p.targets(before)),'내전근':2});
+ for(const day of p.cycle){
+  const old=c.rows(day,before),next=c.rows(day,after);
+  if(['Push A','Legs A','Pull B'].includes(day))assert.deepEqual(plain(old),plain(next));
+  assert.deepEqual(plain(p.exercises[day]),plain(next.map(r=>r.name)));
+  assert.deepEqual(plain(p.exercisesFor(day,undefined,{})),plain(p.exercises[day]));
+  for(const row of next){
+   const {sets,min,max}=p.prescription(row.name,day,after);
+   assert.deepEqual([sets,min,max],[row.sets,row.min,row.max]);
+  }
+  c.ExLog.plan[day]={config:Object.fromEntries(old.map(r=>[r.name,{sets:r.sets,min:r.min,max:r.max}]))};
+  assert.deepEqual(plain(c.rows(day,after)),plain(next),'unchanged editor defaults follow the new template');
+  c.ExLog.activeData[after]={day,exercises:[],routineSnapshots:{[day]:{rows:plain(old)}}};
+  assert.deepEqual(plain(c.AppFeatures.routine(day,after)),plain(old),'started sessions stay on the saved version');
+ }
+});
+test('December equipment changes preserve explicit settings, removals and separate core work',()=>{
+ const c=fixture(),date='2026-12-24';
+ for(const [day,from,to,other] of [['Pull A','db-curl','cybex-arm-curl','cable-curl'],['Push B','hammer-horizontal','technogym-pure-chest-press','seated-dip-press']]){
+  const old=c.name(from),current=c.name(to),alt=c.name(other);
+  const find=()=>c.rows(day,date).find(r=>r.original===current);
+  assert.equal(c.TRAINING_PLAN.currentSlot(day,old),current);
+  c.ExLog.plan={[day]:{swap:{[old]:alt}}};assert.equal(find().name,alt);
+  c.ExLog.plan[day]={config:{[old]:{sets:3,min:9,max:13,repEdited:true}}};
+  assert.deepEqual([find().name,find().sets,find().min,find().max],[old,3,9,13]);
+  c.ExLog.plan[day]={rm:[old]};assert(!find());
+  c.ExLog.plan[day]={add:[old]};assert.equal(find().name,current);assert.equal(c.rows(day,date).at(-1).name,old);
+ }
+ const inner=c.name('forward-combo-adduction'),alt=c.name('combo-a-adduction'),core=c.name('cable-crunch');
+ const names=()=>plain(c.rows('Legs B',date).map(r=>r.name));
+ c.ExLog.plan={'Legs B':{add:[inner],config:{[inner]:{sets:1,min:15,max:20,repEdited:true}}}};
+ assert.equal(names().filter(n=>n===inner).length,1);
+ assert.equal(c.rows('Legs B',date).at(-1).sets,1);
+ c.ExLog.plan['Legs B']={add:[alt]};assert(!names().includes(inner));assert(names().includes(alt));
+ c.ExLog.plan['Legs B']={rm:[inner]};assert(!names().includes(inner));
+ c.ExLog.plan['Legs B']={config:{[core]:{sets:2,min:10,max:15}}};
+ assert.deepEqual(names().slice(-2),[inner,core]);
+ assert.equal(c.rows('Legs B',date).at(-1).sets,2);
 });
 test('leg-day crunch choices stay on the chosen day, distinct from an untouched editor save',()=>{
  const c=fixture(),date='2026-12-03',core=c.name('cable-crunch'),press=c.name('cable-pallof');
