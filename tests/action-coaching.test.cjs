@@ -34,7 +34,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    assert.deepEqual(g.labels,['시작 자세','왕복 범위','자극점','흐트러지면'],g.id);
    assert.deepEqual(g.text,g.expected,g.id);
    assert(g.text.every(cue=>cue.trim()&&cue.length<=70),g.id);
-   assert(g.linked,g.id);assert.equal(g.details,1,g.id);assert.equal(g.open,false,g.id);
+   assert(g.linked,g.id);assert.equal(g.details,1,g.id);assert.equal(g.open,true,g.id);
    assert.equal(g.focusArea,g.check.focus);
    const guide=guides.find(e=>e.id===g.id);
    for(const text of [g.check.practice,g.check.sign,g.check.fix,g.rom,guide.execution.setup,guide.execution.grip,guide.execution.brace,guide.execution.drive,guide.execution.feel]){
@@ -49,6 +49,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   const formFor=id=>workoutGuides.find(g=>g.id===id).form;
   for(const cue of ['손과 어깨','좌석을 올리고','목을 숙여','내려오는 곡선','팔꿈치가 몸통 옆선','날개뼈','이두','손목','동작 그림 17쪽'])assert(formFor('cybex-eagle-nx-row').includes(cue),cue);
   assert.match(formFor('panatta-circular-lat'),/겨드랑이.*팔꿈치/);
+  for(const cue of ['가슴 패드','시작 범위','세 위치','팔꿈치','날개뼈 사이','이두·전완','몸통 옆','제조사'])assert(formFor('arsenal-multi-row').includes(cue),cue);
   assert.match(formFor('hammer-iso-high-row'),/대각선 아래/);
   for(const id of ['lexco-masterpro-curl','cybex-prone-curl','forward-lying-curl']){
    for(const cue of ['골반','발목','종아리','롤러'])assert(formFor(id).includes(cue),id+' '+cue);
@@ -100,6 +101,11 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   // Open the exact guide from a workout, even with a different catalog filter active.
   await p.locator('.lbl-w').click();
   const current=p.locator('.day-panel:visible .af-current'),name=await current.locator('.ex-nm').textContent();
+  const summary=current.locator('.form-guide>summary');
+  assert(await summary.locator('.form-collapse').isVisible());
+  assert(await current.locator('.form-fix').isVisible());
+  assert.equal(await current.locator('.workout-cues:visible').count(),0);
+  await summary.click();assert(await summary.locator('.form-expand').isVisible());
   assert.deepEqual(await current.locator('.workout-cues dt:visible').allTextContents(),['시작 자세','왕복 범위','자극점','흐트러지면']);
   assert.equal(await current.locator('.workout-range dt').textContent(),'왕복 범위');
   for(const width of [320,390,768,1200]){
@@ -111,7 +117,6 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   }
   await p.setViewportSize({width:390,height:844});
   assert.equal(await current.locator('.coach-action,.exercise-guide').count(),0);
-  const summary=current.locator('.form-guide>summary');
   await summary.focus();await p.keyboard.press('Enter');
   assert.equal(await current.locator('.workout-cues:visible').count(),0);
   assert(await current.locator('.form-fix').isVisible());

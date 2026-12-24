@@ -18,7 +18,10 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   });
   assert.deepEqual(base.early,base.today);assert.deepEqual(base.before,base.today);assert(base.removed);
   assert.deepEqual(base.late['Legs A'],base.balanced['Legs A']);
-  assert.deepEqual(base.late['Pull A'].slice(0,-1),base.balanced['Pull A'].slice(0,-1));
+  assert.deepEqual(base.balanced['Pull A'][1],{id:'cybex-eagle-nx-row',sets:3});
+  assert.deepEqual(base.late['Pull A'].slice(0,-1),[
+   base.balanced['Pull A'][0],{id:'arsenal-multi-row',sets:3},base.balanced['Pull A'][2]
+  ]);
   assert.deepEqual(base.late['Pull A'].at(-1),{id:'cybex-arm-curl',sets:2});
   assert.deepEqual(base.late['Push A'].slice(-2),[{id:'nautilus-vertical-chest',sets:2},{id:'paramount-triceps',sets:2}]);
   assert.deepEqual(base.late['Push B'][1],{id:'db-lateral',sets:3});
@@ -177,7 +180,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   await p.locator('#focus-exercise').selectOption('4');
   assert.match(await p.locator('.af-current .ex-nm').textContent(),/FORWARD 이너·아웃타이 · 내전/);
   assert.match(await p.locator('.af-current .tag.t-s').innerText(),/2×12–20/);
-  assert.match(await p.locator('.af-current .workout-cues').innerText(),/허벅지/);
+  assert.match(await p.locator('.af-current .form-guide[open] .form-practice').innerText(),/허벅지/);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await p.locator('.af-current .ex-log-add-btn').click();
   await p.locator('.af-current .wl-kg-input').fill('15');await p.locator('.af-current .wl-rp-input').fill('12');

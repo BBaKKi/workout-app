@@ -34,11 +34,10 @@
   const fix='<div class="form-fix"><b>'+esc(check.sign)+'</b><p>'+esc(check.fix)+'</p></div>';
   const source=window.EXERCISE_GUIDE?.sources?.[check.illustration];
   const illustration=typeof source==='string'&&source.startsWith('https://')?
-   '<a class="form-illustration" href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">'+esc(check.illustration)+' (PDF)</a>':'';
+   '<a class="form-illustration" href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">'+esc(check.illustration)+(/\.pdf(?:[?#]|$)/i.test(source)?' (PDF)':'')+'</a>':'';
   if(catalog)return '<section class="form-practice"><h4>'+esc(check.focus)+'</h4>'+trial+fix+illustration+'</section>';
-  // Opening the guide replaces the four-line overview in place, without
-  // leaving a pending set, changing the selected exercise or stopping rest.
-  return '<details class="form-guide"><summary><strong>'+esc(check.focus)+'</strong><span>자세·자극 자세히</span></summary>'+
+  // Start with the full guide. Collapsing only this card reveals the short cues.
+  return '<details class="form-guide" open><summary><strong>'+esc(check.focus)+'</strong><span class="form-collapse">요약 보기</span><span class="form-expand">자세·자극 자세히</span></summary>'+
    '<div class="form-practice">'+trial+fix+illustration+line('시작 위치',x.setup)+line('그립과 몸의 고정',x.grip,x.brace)+
    line('힘을 보내는 방향',x.drive,x.feel)+line('끝 범위와 복귀',e.rom)+
    '<small>통증이나 저림이 생기면 멈추세요. 다음 세트에서는 한 번에 한 가지만 바꿔 보세요.</small></div></details>';

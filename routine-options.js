@@ -6,7 +6,7 @@
  const volume=()=>TRAINING_PLAN.volumeState(ExLog.date);
  const stages=TRAINING_PLAN.volumeTotals;
  const variations={
-  'Push A':['paramount-triceps','cable-pushdown'],'Pull A':['cybex-eagle-nx-row'],'Legs A':['combo-a-abduction'],
+  'Push A':['paramount-triceps','cable-pushdown'],'Pull A':['arsenal-multi-row','cybex-eagle-nx-row'],'Legs A':['combo-a-abduction'],
   'Push B':['pec-deck-fly'],'Pull B':['gym80-pullover'],'Legs B':['cybex-prone-curl','lexco-masterpro-curl']
  };
  function button(text,className,click){
@@ -58,6 +58,9 @@
   const stale=()=>{dialog.close();AppFeatures.announce('운동 상태가 바뀌었어요. 현재 카드를 다시 확인해 주세요.');};
   if(!liveRow(ctx))return stale();
   const options=choices(day,row),next=nextPending(AppFeatures.routine(day),row.name);
+  const from=GymInventory.find(row.name),fit=$('#station-fit');
+  fit.textContent=GymInventory.stationFit[from?.id]||from?.targetCheck?.focus||'';
+  fit.hidden=!fit.textContent;
   $('#station-from').textContent=label(row.name)+' · '+row.sets+'세트';
   $('#station-date').textContent=ExLog.date===_todayKey()?'오늘만 변경':ExLog.date+'만 변경';
   list.replaceChildren();
@@ -73,9 +76,11 @@
    const heading=document.createElement('strong'),detail=document.createElement('small');
    heading.textContent=(restore?'원래 기구 · ':'')+label(e.name);
    const last=previous?.sets?.at(-1);
-   const motion=GymInventory.find(row.name)?.id==='hammer-iso-high-row'?'각도 변경 · '+e.movementPattern:e.movementPattern;
-   detail.textContent=motion+' · '+(last?previous.date.slice(5).replace('-','/')+' '+RecordModel.formatSet(e.name,last):'이전 기록 없음');
-   b.append(heading,detail);list.append(b);
+   const cue=document.createElement('span');cue.className='station-focus';
+   cue.textContent=e.targetCheck?.focus||e.movementPattern;
+   const angle=from?.id==='hammer-iso-high-row'?'각도 변경 · '+e.movementPattern+' · ':'';
+   detail.textContent=angle+(last?previous.date.slice(5).replace('-','/')+' '+RecordModel.formatSet(e.name,last):'이전 기록 없음');
+   b.append(heading,cue,detail);list.append(b);
   }
   notice.textContent=options.length?'한 가지를 누르면 이 날짜에만 바뀌어요. 처음 쓰는 기구는 가볍게 시작하세요.':
    '바로 교체할 같은 동작의 기구가 없어요.'+(next?' 다음 운동 후 돌아올 수 있어요.':' 다른 기구가 비면 다시 시도해 보세요.');
@@ -171,7 +176,7 @@
     document.body.append(dialog);
    };
    makeDialog('station-options','기구 대안',
-    '<p id="station-from"></p><span id="station-date"></span><div id="station-list"></div><p id="station-note"></p><button type="button" id="station-next"></button>');
+    '<p id="station-from"></p><p id="station-fit"></p><span id="station-date"></span><div id="station-list"></div><p id="station-note"></p><button type="button" id="station-next"></button>');
    makeDialog('volume-dialog','세트 단계',
     '<p id="volume-status"></p><ol><li><b>65세트</b> 6회 기본 구성으로 2주</li>'+
     '<li><b>67세트</b> Push A·B 래터럴 레이즈 각 4세트로 2주</li>'+
