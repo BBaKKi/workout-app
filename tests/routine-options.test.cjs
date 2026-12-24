@@ -95,6 +95,13 @@ const server=http.createServer((q,r)=>{
   await p.locator('#focus-exercise').selectOption('1');
   assert.match(await active(),/Arsenal/);
   assert.match(await guide.innerText(),/등 중앙/);
+  const diagram=guide.locator('.row-handles svg');
+  assert(await diagram.isVisible());
+  assert.match(await diagram.getAttribute('aria-label'),/두 갈래 중 위쪽/);
+  await noOverflow();
+  await guide.locator('summary').click();assert(!(await diagram.isVisible()));
+  assert.match(await p.locator('.af-current .workout-cues').innerText(),/바깥 위로/);
+  await guide.locator('summary').click();
   assert.match(await guide.locator('.form-illustration').getAttribute('href'),/myarsenalstrength.*multi-row/);
   assert.doesNotMatch(await guide.locator('.form-illustration').innerText(),/PDF/);
   await swap();await noOverflow();
@@ -102,11 +109,13 @@ const server=http.createServer((q,r)=>{
   assert.equal(await p.locator('#station-list .station-focus:visible').count(),3);
   assert.match(await p.locator('[data-station="cybex-eagle-nx-row"] .station-focus').innerText(),/몸 옆/);
   await choose('cybex-eagle-nx-row');assert.match(await active(),/EAGLE NX/);
+  assert.equal(await diagram.count(),0);
   assert.match(await guide.innerText(),/동작 그림 17쪽/);
   assert(await guide.locator('.form-practice').isVisible());
   assert.match(await p.locator('.af-current .tag.t-s').innerText(),/3×8–12/);
   await swap();assert.match(await p.locator('#station-list button:first-child').textContent(),/원래 기구.*Arsenal/);
   await choose('arsenal-multi-row');assert.match(await active(),/Arsenal/);
+  assert(await diagram.isVisible());
   await noOverflow();assert.deepEqual(errors,[]);
   console.log('PASS: recovery decisions, reload, backup, frozen dates, rotation, alternative history and deferred exercises at phone width');
  }finally{await browser.close();server.close();}
