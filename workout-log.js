@@ -309,43 +309,13 @@ const ExLog={
     let panel=det.querySelector('.ex-swap');
     if(panel&&panel.classList.contains('open')){panel.classList.remove('open');panel.innerHTML='';return;}
     if(!panel){panel=document.createElement('div');panel.className='ex-swap';det.insertBefore(panel,det.firstChild);}
-    const mu=(typeof PlanApp!=='undefined'&&PlanApp.muscleOf)?PlanApp.muscleOf(name):null;
-    const bucket=_effBucket(name,mu?mu.p:null);
-    const lib=(window.EXERCISE_LIBRARY||[]).filter(e=>!e.archived);
-    const cn=ExLog.canon(name);
-    const vars=_variantsOf(cn);
-    const pat=_movePat(name), iso=ISO_RE.test(name);
-    const myLib=ExLog.libByName(cn)||ExLog.libByName(name);   // 별칭(aka)으로 이어진 자기 자신을 후보에서 빼기 위한 기준
-    const myCat=myLib?myLib.cat:null;
-    const mySec=((mu&&mu.s)||[]);
-    // 점수제: 동작 패턴 일치를 부위 일치보다 크게 본다 (같은 '등'이라도 수직/수평 당김은 다른 운동)
-    const scored=lib.map(function(e){
-      if(e.name===name||e.name===cn||e===myLib)return null;   // 카드명과 도감명이 달라도 같은 종목이면 제외
-      const m=PlanApp.muscleOf(e.name);if(!m)return null;
-      const eb=_effBucket(e.name,m.p);
-      let sc=0;
-      if(vars.includes(e.name))sc+=20;                        // 같은 기구의 브랜드 변형
-      if(pat&&_movePat(e.name)===pat)sc+=6;                   // 동작 패턴 일치
-      if(bucket&&eb===bucket)sc+=3;                           // 주동근 일치
-      if(myCat&&e.cat===myCat)sc+=1;
-      if(ISO_RE.test(e.name)===iso)sc+=1;                     // 복합/고립 성격 일치
-      const ov=((m.s)||[]).filter(function(x){return mySec.includes(x);}).length;
-      sc+=Math.min(ov,2);
-      return sc>=6?{e:e,sc:sc,p:_movePat(e.name),v:vars.includes(e.name)}:null;  // 패턴 또는 부위+α 이상만
-    }).filter(Boolean).sort(function(a,b){return b.sc-a.sc;});
+    const day=this.panelDayOf(card.closest('.day-panel'));
+    const excluded=new Set(AppFeatures.routine(day).map(r=>r.name));
+    const options=GymInventory.alternatives(name,excluded);
     card.open=true;
-    if(!scored.length){panel.innerHTML='<div class="ex-swap-hd">대체할 만한 운동이 도감에 없습니다.</div>';}
-    else{
-      const top=scored.slice(0,12);
-      const same=top.filter(function(x){return pat&&x.p===pat;}).length;
-      panel.innerHTML='<div class="ex-swap-hd">🔄 '+(pat?'<b>'+pat+'</b> 패턴 우선':'같은 부위')+(bucket?' · '+bucket:'')
-        +' — 탭하면 교체'+(same?' <span class="ex-swap-cnt">동작 일치 '+same+'개</span>':'')+'</div>'
-        +top.map(function(x){
-          const tag=x.v?'<span class="ex-swap-tag v">🔁 브랜드 변형</span>'
-                       :(pat&&x.p===pat?'<span class="ex-swap-tag s">동작 일치</span>'
-                       :'<span class="ex-swap-tag">'+(x.p||'기타')+'</span>');
-          return '<div class="ex-swap-row"><span class="ex-swap-nm">'+_esc(x.e.name)+tag+'</span><button class="ex-swap-pick" onclick="ExLog.swapEx(this,\''+_escJs(x.e.name)+'\')">교체</button></div>';
-        }).join('');}
+    panel.innerHTML='<div class="ex-swap-hd">'+(options.length?'교체할 운동과 적용 기간을 선택하세요.':'같은 동작의 다른 기구가 없어요. 다른 운동을 먼저 진행해 보세요.')+'</div>'+
+      options.map(e=>'<div class="ex-swap-row"><span class="ex-swap-nm">'+_esc(e.name)+'<span class="ex-swap-tag">'+_esc(e.movementPattern)+'</span></span><button type="button" class="ex-swap-pick">교체</button></div>').join('');
+    panel.querySelectorAll('.ex-swap-pick').forEach((b,i)=>b.onclick=()=>this.swapEx(b,options[i].name));
     panel.classList.add('open');
   },
   _transformWrap(wrap,newName){
@@ -1262,6 +1232,7 @@ const ExLog={
       if(add){
         add.textContent=done?'추가 세트':(completed+1)+'세트 기록';
         add.classList.toggle('extra',done);
+        window.RoutineOptions?.attach(add,!!ex?.sets.length);
       }
       this._updateMini(log,completed,goal);
       if(!ex||!ex.sets.length){chips.innerHTML='<span class="ex-log-empty">기록 없음</span>';return;}

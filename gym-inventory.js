@@ -10,7 +10,46 @@
  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const evidenceFiles=e=>e.source.files||(e.source.file?[e.source.file]:[]);
  const types={cable:'케이블',barbell:'바벨',smith:'스미스 머신',dumbbell:'덤벨',tbar:'T바',machine:'전용 머신'};
+ // Shortlists for a busy station. Keep the direction of the movement, not just a broad
+ // muscle bucket (e.g. hip abduction, leg curls and hip thrusts share one bucket).
+ const preferred={
+  'hammer-incline':['smith-incline','barbell-incline'],
+  'standing-lateral-raise-machine':['cable-lateral','db-lateral'],
+  'technogym-pure-chest-press':['hammer-horizontal','nautilus-vertical-chest','smith-bench'],
+  'cable-pushdown':['paramount-triceps','cybex-triceps-arm-extension'],
+  'panatta-circular-lat':['hammer-front-lat','citadel-lat-pulldown','cable-lat-station'],
+  'cybex-eagle-nx-row':['hammer-middle-row','arsenal-multi-row','hammer-selector-row'],
+  'rear-delt-fly-machine':['cable-rear','cable-facepull'],
+  'cybex-arm-curl':['cable-curl','db-curl','db-hammer'],
+  'cybex-hack':['movement-pendulum','newtech-hack-press','rogers-power-squat'],
+  'lexco-masterpro-curl':['cybex-prone-curl','forward-lying-curl'],
+  'combo-a-abduction':['booty-standing-abductor','lexco-link-abductor','forward-combo-abduction'],
+  'nautilus-nitro-overhead-press':['legend-shoulder-press','telju-shoulder-press','smith-shoulder'],
+  'pec-deck-fly':['gymleco-incline-fly','cable-fly','decline-chest-fly'],
+  'cable-overhead':['cybex-triceps-arm-extension','paramount-triceps'],
+  'hammer-iso-high-row':['hammer-front-lat','hammer-iso-dy-row','watson-low-row'],
+  'cable-rear':['rear-delt-fly-machine'],
+  'gym80-pullover':['cable-straight-arm'],
+  'booty-hip-thrust':['smith-hip-thrust'],
+  'cybex-45-legpress':['bodymasters-legpress','seated-legpress-stack','cybex-squat-press'],
+  'booty-loaded-back-extension':['cable-pullthrough','smith-rdl','barbell-rdl'],
+  'forward-combo-adduction':['combo-a-adduction']
+ };
+ const pattern=e=>e.movementPattern==='경사 프레스'?'인클라인 프레스':e.movementPattern;
+ function alternatives(name,excluded=new Set(),short=false){
+  const from=available.find(e=>e.name===name);
+  if(!from)return [];
+  const ids=preferred[from.id]||[],rank=e=>ids.includes(e.id)?ids.indexOf(e.id):ids.length;
+  const list=available.filter(e=>{
+   if(e===from||excluded.has(e.name)||e.archived||e.vol.p!==from.vol.p)return false;
+   if(short&&from.stationId&&from.stationId===e.stationId)return false;
+   if(short&&e.id==='barbell-deadlift')return false;
+   return pattern(e)===pattern(from)||ids.includes(e.id);
+  }).sort((a,b)=>rank(a)-rank(b));
+  return short?list.slice(0,3):list;
+ }
  window.GymInventory={entries:available,available,confirmed,reported,accessories,stations:window.ALLDAY_STATIONS,labels,types,catalog:'allday-gamil',
+  alternatives,
   evidenceFiles,
   library(){return available;},
   find(name){return available.find(e=>e.name===name);},

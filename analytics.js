@@ -275,6 +275,7 @@ const PlanApp={
   // 최근 4주 부위별 주간 세트 추이 — 4주 누적이 주 분석 단위이므로 정체·과부족을 주 단위가 아닌 4주 흐름으로 판단
   _vol4Html(data,order,COL){
     const wk4=[-3,-2,-1,0].map(o=>new Set(this._weekKeys(o)));
+    const planned=wk4.map((week,i)=>i===3?RECO_TARGET:TRAINING_PLAN.targets([...week].at(-1)));
     const v4={};order.forEach(m=>v4[m]=[0,0,0,0]);
     for(const dk in data){
       let wi=-1;for(let i=0;i<4;i++)if(wk4[i].has(dk)){wi=i;break;}
@@ -294,13 +295,14 @@ const PlanApp={
       +rows.map(m=>{
         const t=RECO_TARGET[m];
         const bars=v4[m].map((v,i)=>{
-          const hp=Math.round(Math.min(v/t,1.25)/1.25*100);
-          const hit=v>=t;
+          const target=planned[i][m]||t;
+          const hp=Math.round(Math.min(v/target,1.25)/1.25*100);
+          const hit=v>=target;
           return'<div class="v4-bar" title="'+(3-i)+'주 전: '+fmt(v)+'세트"><div class="v4-fill" style="height:'+hp+'%;background:'+COL[m]+';opacity:'+(hit?'1':'.35')+'"></div></div>';
         }).join('');
         return'<div class="v4-row"><span class="v4-nm">'+m+'</span><div class="v4-bars">'+bars+'</div><span class="v4-val">'+v4[m].map(fmt).join(' · ')+' <small>/6세션 '+t+'</small></span></div>';
       }).join('')
-      +'<div class="v4-note">막대 4개 = 3주 전 → 이번 주. 진한 색 = 6세션 기본 편성량 이상.</div></div></details>';
+      +'<div class="v4-note">3주 전부터 이번 주까지 표시해요. 진한 막대는 각 주의 마지막 날 기준 기본 편성량 이상이에요. 오른쪽 기준은 이번 주에 적용한 6회분이에요.</div></div></details>';
   },
   _e1rm(s){return _e1Of(_ldW(s),s.reps);},
   _spark(vals){

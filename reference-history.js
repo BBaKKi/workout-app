@@ -44,6 +44,7 @@
    $('#routine-week-grid').innerHTML=rows.join('');
    $('#routine-cycle-total').textContent='헬스장 6세션 합계 '+total+'본세트 · 준비운동 미기록. 한 주에 모두 마칠 의무량은 아닙니다.';
    $('#home-core-routine').hidden=templateDate<TRAINING_PLAN.revisionDate;
+   RoutineOptions.refresh(templateDate);
   },
   mount(){
    const section=document.createElement('details');section.id='reference-history';section.className='af-card';section.innerHTML='<summary>이 기기에 보관된 운동 <small>읽기 전용</small></summary><p>이전 짐 운동과 '+TRAINING_PLAN.equipmentDate+' 이전 기록을 원래 이름과 수치로 보관해요. 올데이 중량 추천·신기록·주간 통계에는 포함하지 않아요.</p><div class="reference-filters"><label>운동·메모 검색<input id="reference-search" type="search" placeholder="운동명 또는 날짜"></label><label>시작일<input id="reference-from" type="date"></label><label>종료일<input id="reference-to" type="date"></label></div><p id="reference-count" aria-live="polite"></p><div id="reference-list"></div><button id="reference-more" type="button">12일 더 보기</button>';
@@ -58,6 +59,7 @@
     '<p><a href="https://pubmed.ncbi.nlm.nih.gov/33433148/" target="_blank" rel="noopener noreferrer">중량과 근비대</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/36199287/" target="_blank" rel="noopener noreferrer">무게와 반복 증가 비교</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/41843416/" target="_blank" rel="noopener noreferrer">ACSM 2026 지침</a></p></details></div>'+
     '<p id="home-core-routine" hidden><b>집에서 하는 복근 운동</b><br>무릎 꿇고 AB 휠 롤아웃 · 10회씩 4세트 · 주 4일 정도<br>양손으로 휠을 잡고 어깨 아래에서 시작해요. 배에 힘을 주고 허리가 꺾이기 전에 무릎 쪽으로 돌아와요.<br><b>범위 우선</b> · 4세트 모두 10회가 안정되면 굴리는 거리를 조금 늘려요.</p><p><b>어깨 움직임·하체 볼륨</b><br>상체 날의 준비 안내에서 월슬라이드와 Y 레이즈를 확인하세요. 하체는 무릎 굽힘·폄과 고관절 움직임의 역할을 나눕니다. 시티드 컬의 몸 고정, 힌지의 골반 접힘과 그립 상태를 확인하세요.</p><details><summary>유산소를 늘리는 기준</summary><p>상체 운동 후 20–25분씩 주 3회부터 시작합니다. 1–2주 동안 하체 반복 수와 피로가 유지되면 회당 5분씩 늘려 30분×3회로 조절하세요. 한 번에 시간·횟수·강도를 모두 올리지 않습니다.</p><p>빠르게 걷는 일상 활동을 포함해 중강도 주 150분에 점차 접근할 수 있습니다. 이 앱의 시간 기록만으로는 강도를 알 수 없으므로 150분 달성 판정을 하지 않습니다. 종아리가 먼저 지치면 낮은 경사 걷기나 가벼운 자전거를 선택하세요.</p><p>복부 중심 지방 분포만으로 내장지방량이나 필요한 운동을 확정하지 않습니다. 복부 운동으로 배의 지방만 선택해 줄일 수는 없으며, 허리둘레·체성분 추세와 하체 수행을 함께 봅니다.</p></details><p>날짜별로 저장한 계획과 직접 편집한 종목·세트 수는 유지합니다. 기록이 없는 날짜는 운동하지 않은 날로 단정하지 않습니다. 새 기구는 준비 세트로 중량을 정하고, 같은 기구·세팅의 본세트 기록으로 증량을 판단하세요.</p>';
    $('#session-extras').after(overview);
+   RoutineOptions.mount();
    overview.addEventListener('click',e=>{
     const b=e.target.closest('[data-routine-day]');if(!b)return;
     ExLog.browseDay(TRAINING_PLAN.cycle[+b.dataset.routineDay]);

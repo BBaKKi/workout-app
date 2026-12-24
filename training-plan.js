@@ -122,6 +122,45 @@
  const defaults=defaultsAt();
  const config={start:'2026-10-12',end:'2026-12-31',weightMin:83.5,weightMax:84.5};
  try{const c=JSON.parse(localStorage.getItem('training_config_v1')||'null');if(c&&/^\d{4}-\d{2}-\d{2}$/.test(c.start)&&/^\d{4}-\d{2}-\d{2}$/.test(c.end)&&c.end>c.start&&Number.isFinite(c.weightMin)&&Number.isFinite(c.weightMax)&&c.weightMin>=20&&c.weightMax<=300&&c.weightMax>c.weightMin)Object.assign(config,c);}catch(_){}
+ // Dated volume decisions are independent of the body-composition goal period.
+ // Time alone cannot add sets. A delayed start also delays the next check.
+ const volumeDays=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+86400000*days).toISOString().slice(0,10);
+ const levels=[65,67,70];
+ function volumeState(date,history=config.volumeHistory){
+  let level=0,next=volumeDays(reviewDate,14),last=reviewDate;
+  if(Array.isArray(history))for(const event of history){
+   if(event.date>date)break;
+   const held=event.level===level;
+   level=event.level;last=event.date;
+   next=level===2?null:volumeDays(last,held?7:14);
+  }
+  return {level,total:levels[level],next,last,due:!!next&&date>=next};
+ }
+ function validVolumeHistory(history){
+  if(!Array.isArray(history))return false;
+  let level=0,last=reviewDate,due=volumeDays(last,14);
+  for(const event of history){
+   const d=event?.date,n=event?.level;
+   if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||d<=last||d>'9998-12-31'||
+      !Number.isFinite(Date.parse(d+'T00:00:00Z'))||volumeDays(d,0)!==d||!Number.isInteger(n)||
+      n<0||n>=levels.length||Math.abs(n-level)>1||(n>=level&&(level===2||d<due)))return false;
+   due=volumeDays(d,n===level?7:14);last=d;level=n;
+  }
+  return true;
+ }
+ if(!validVolumeHistory(config.volumeHistory))delete config.volumeHistory;
+ const stages={
+  'Push A':{[station('standing-lateral-raise-machine')]:1},
+  'Push B':{[station('standing-lateral-raise-machine')]:1},
+  'Legs A':{[station('lexco-masterpro-curl')]:2},
+  'Legs B':{[station('booty-hip-thrust')]:2,[station('booty-loaded-back-extension')]:2}
+ };
+ function extraSet(day,original,name,date){
+  const level=stages[day]?.[original];
+  if(!level||volumeState(date).level<level)return 0;
+  const a=window.GymInventory.find(original),b=window.GymInventory.find(name);
+  return a&&b&&a.movementPattern===b.movementPattern&&a.vol.p===b.vol.p?1:0;
+ }
  // Old weight bounds remain transport-compatible but no longer drive goals or pass/fail.
  const previousSlots={
   'Push A':{[station('standing-lateral-raise-machine')]:station('db-lateral')},
@@ -155,7 +194,8 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:reviewDate+'.allday.1',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:reviewDate+'.allday.2',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+  volumeState,validVolumeHistory,extraSet,volumeTotals:levels,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
   exercisesFor(day,date,plan){
@@ -175,7 +215,11 @@
   focusFor(day,rows){
    return day==='Legs B'&&this.hasAdduction(rows)?'둔근 · 햄스트링 · 내전근':focus[day];
   },
-  defaultsFor(day,date,plan,legacyReps){return defaultsAt(date,plan,day,legacyReps)[day];},
+  defaultsFor(day,date,plan,legacyReps){
+   const base=defaultsAt(date,plan,day,legacyReps)[day];
+   if(!base||legacyReps||!stages[day]||!volumeState(date).level)return base;
+   return Object.fromEntries(Object.entries(base).map(([name,dose])=>[name,{...dose,sets:dose.sets+extraSet(day,name,name,date)}]));
+  },
   cardio:{sessions:3,min:20,max:25},
   preparation(day){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],
@@ -207,7 +251,9 @@
   prescription(name,day,date){if(date<equipmentDate)return null;const cn=canonical(name);
    const rows=itemsAt(date);
    const all=Object.values(rows).flat(), row=(rows[day]||[]).find(x=>canonical(x[0])===cn)||all.find(x=>canonical(x[0])===cn);
-   if(!row)return null;return {sets:row[1],min:row[2],max:row[3],baseSets:row[1],rir:2};},
+   if(!row)return null;
+   const sets=row[1]+extraSet(day,row[0],row[0],date);
+   return {sets,min:row[2],max:row[3],baseSets:sets,rir:2};},
   targets(date){
    const v={};
    for(const [day,rows] of Object.entries(itemsAt(date)))for(const [name] of rows){const count=this.prescription(name,day,date)?.sets||0,key=window.GymInventory.find(name).vol.p;v[key]=(v[key]||0)+count;}
