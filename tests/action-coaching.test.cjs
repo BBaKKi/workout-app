@@ -47,14 +47,22 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.equal(new Set(workoutGuides.map(g=>g.text[3])).size,workoutGuides.length,'each exercise needs its own correction');
   for(const key of ['practice','fix'])assert.equal(new Set(workoutGuides.map(g=>g.check[key])).size,workoutGuides.length,key+' should match the station');
   const formFor=id=>workoutGuides.find(g=>g.id===id).form;
+  const cardFor=id=>workoutGuides.find(g=>g.id===id).text;
   for(const cue of ['손과 어깨','좌석을 올리고','목을 숙여','내려오는 곡선','팔꿈치가 몸통 옆선','날개뼈','이두','손목','동작 그림 17쪽'])assert(formFor('cybex-eagle-nx-row').includes(cue),cue);
   assert.match(formFor('panatta-circular-lat'),/겨드랑이.*팔꿈치/);
   for(const cue of ['가슴 패드','시작 범위','세 위치','팔꿈치','날개뼈 사이','이두·전완','몸통 옆','제조사'])assert(formFor('arsenal-multi-row').includes(cue),cue);
+  for(const cue of ['끝이 열린 두 갈래','손등이 위','수직','좌석을 올리고','45–60°','몸통 옆선','2초'])assert(formFor('arsenal-multi-row').includes(cue),cue);
+  assert.match(cardFor('arsenal-multi-row')[1],/45–60°.*옆선/);
+  assert.match(formFor('lexco-masterpro-curl'),/회전축.*등받이.*종아리/);
+  assert.match(formFor('hammer-incline'),/쇄골.*좌석을.*손목.*팔꿈치/);
+  assert.match(formFor('cable-rear'),/풀리.*어깨 높이.*반걸음/);
+  for(const key of ['setup','grip','drive']){
+   assert.equal(new Set(guides.map(e=>e.execution[key])).size,guides.length,key+' should match each station');
+  }
   assert.match(formFor('hammer-iso-high-row'),/대각선 아래/);
   for(const id of ['lexco-masterpro-curl','cybex-prone-curl','forward-lying-curl']){
    for(const cue of ['골반','발목','종아리','롤러'])assert(formFor(id).includes(cue),id+' '+cue);
   }
-  const cardFor=id=>workoutGuides.find(g=>g.id===id).text;
   const [pressStart,pressRange,,pressCorrection]=cardFor('cybex-45-legpress');
   assert.match(pressStart,/등받이/);assert.match(pressRange,/골반.*밀어/);assert.match(pressCorrection,/뒤꿈치.*직전/);
   const [,flyRange,flyTarget,flyCorrection]=cardFor('cable-rear');

@@ -151,6 +151,9 @@ details.af-card {padding:0 18px}details.af-card>summary {min-height:56px;padding
 .form-practice small {display:block;margin:10px 0 12px;color:var(--ui-muted);font-size:12px}
 .lib-body>.form-practice {margin:12px 0 16px}
 .form-practice h4 {margin:0;font-size:15px}
+.form-practice .row-handles {margin:8px 0 0;padding:9px 6px 7px;border-radius:10px;background:#eef8f4;text-align:center}
+.row-handles svg {display:block;width:min(100%,178px);height:auto;margin:0 auto}
+.row-handles figcaption {font-size:12px;font-weight:650;color:#175948}
 @media(max-width:359px){.form-guide>summary {flex-wrap:wrap;gap:2px 8px}.form-guide>summary span {margin-left:auto}}
 .workout-cues>div {display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:8px 0;align-items:baseline}
 .workout-cues>div+div {border-top:1px solid var(--ui-border)}

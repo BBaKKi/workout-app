@@ -26,6 +26,17 @@
   const dose=range?'<br>세트당 '+range.min+'–'+range.max+'회':'';
   return rule?'<div class="coach-progression"><b>'+esc(rule.label)+dose+'</b><span>'+esc(rule.text)+'</span></div>':'';
  }
+ // Static seat-side schematic. Keep the gym photograph off the public site.
+ function rowHandles(){
+  return '<figure class="row-handles">'+
+   '<svg viewBox="0 0 200 108" role="img" aria-label="좌석에서 본 손잡이. 각 세로 봉 밑에서 바깥으로 갈라진 두 갈래 중 위쪽을 잡습니다.">'+
+   '<rect x="80" y="9" width="40" height="68" rx="8" fill="#334a56"/><path d="M100 77v20" stroke="#334a56" stroke-width="8"/>'+
+   '<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+   '<path d="M26 11L66 37V68L21 98M174 11L134 37V68L179 98" stroke="#84939c" stroke-width="7"/>'+
+   '<path d="M66 68L15 44M134 68L185 44" stroke="#087059" stroke-width="10"/>'+
+   '<path d="M32 46l-5 11m13-7-5 11m133-15 5 11m-13-7 5 11" stroke="white" stroke-width="2.5"/></g></svg>'+
+   '<figcaption>좌석에서 본 모습 · 그림의 흰 줄이 잡는 곳</figcaption></figure>';
+ }
  function practiceHTML(e,catalog=false){
   const check=e.targetCheck,x=e.execution;
   if(!check||!x)return '';
@@ -35,12 +46,17 @@
   const source=window.EXERCISE_GUIDE?.sources?.[check.illustration];
   const illustration=typeof source==='string'&&source.startsWith('https://')?
    '<a class="form-illustration" href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">'+esc(check.illustration)+(/\.pdf(?:[?#]|$)/i.test(source)?' (PDF)':'')+'</a>':'';
-  if(catalog)return '<section class="form-practice"><h4>'+esc(check.focus)+'</h4>'+trial+fix+illustration+'</section>';
+  const picture=e.id==='arsenal-multi-row'?rowHandles():'';
+  if(catalog)return '<section class="form-practice"><h4>'+esc(check.focus)+'</h4>'+picture+trial+fix+illustration+'</section>';
+  const contact=e.cat==='legs'?'발 위치와 지지':'그립 선택';
+  const setup=line('높이와 시작 위치',x.setup);
+  const grip=line(contact,x.grip);
   // Start with the full guide. Collapsing only this card reveals the short cues.
   return '<details class="form-guide" open><summary><strong>'+esc(check.focus)+'</strong><span class="form-collapse">요약 보기</span><span class="form-expand">자세·자극 자세히</span></summary>'+
-   '<div class="form-practice">'+trial+fix+illustration+line('시작 위치',x.setup)+line('그립과 몸의 고정',x.grip,x.brace)+
-   line('힘을 보내는 방향',x.drive,x.feel)+line('끝 범위와 복귀',e.rom)+
-   '<small>통증이나 저림이 생기면 멈추세요. 다음 세트에서는 한 번에 한 가지만 바꿔 보세요.</small></div></details>';
+   '<div class="form-practice">'+(picture?picture+grip+setup:setup+grip)+
+   line('유지할 자세',x.brace)+line('움직임과 끝점',x.drive)+line('범위와 복귀',e.rom)+
+   line('자극 확인',x.feel)+trial+fix+illustration+
+   '<small>각도와 폭은 시작 기준이에요. 한 번에 한 가지만 조절하고 통증이나 저림이 생기면 멈추세요.</small></div></details>';
  }
  window.ExerciseCoaching={
   progression,
@@ -65,7 +81,7 @@
    const row=(label,value)=>value?'<section class="coach-section"><h4>'+esc(label)+'</h4><p>'+esc(value)+'</p></section>':'';
    const group=(number,title,subtitle,body,open=false)=>'<details class="coach-group"'+(open?' open':'')+'><summary><span class="coach-index">'+number+'</span><span><b>'+title+'</b><small>'+subtitle+'</small></span></summary><div class="coach-group-body">'+body+'</div></details>';
    const breath=e.breath||'힘을 보내며 내쉬고 되돌아오며 들이쉽니다. 다음 반복 전에 몸통 지지와 그립을 다시 잡습니다.';
-   const fields=[['setup','높이·몸 위치'],['grip','그립'],['brace','유지할 자세'],['drive','이동 경로'],['feel','힘·자극 방향'],['watch','자세 교정']];
+   const fields=[['setup','높이·몸 위치'],['grip',e.cat==='legs'?'발 위치·지지':'그립 선택'],['brace','유지할 자세'],['drive','이동 경로'],['feel','힘·자극 방향'],['watch','자세 교정']];
    const action=e.execution?'<section class="coach-action" aria-label="수행 핵심"><h4>이렇게 수행하세요</h4><dl>'+fields.map(([key,label])=>'<div class="coach-action-row coach-action-'+key+'" data-cue="'+key+'"><dt>'+label+'</dt><dd>'+esc(e.execution[key])+'</dd></div>').join('')+'</dl></section>':'';
    const corrections=g.corrections?.length?'<dl class="coach-corrections">'+g.corrections.map(c=>'<div><dt>'+esc(c.sign)+'</dt><dd>'+esc(c.fix)+'</dd></div>').join('')+'</dl>':'';
    return noticeHTML(e.executionNotice)+progressionHTML(e,null,e.loadType,true)+practiceHTML(e,true)+action+'<details class="exercise-guide"><summary><span class="guide-title">놓치기 쉬운 포인트·복귀</span><span class="guide-subtitle">접촉 위치 · 끝 범위 · 다음 반복</span></summary><div class="coach-body">'+
