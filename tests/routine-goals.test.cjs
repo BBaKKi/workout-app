@@ -23,7 +23,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.deepEqual(base.late['Push A'].slice(-2),[{id:'nautilus-vertical-chest',sets:2},{id:'paramount-triceps',sets:2}]);
   assert.deepEqual(base.late['Push B'][1],{id:'db-lateral',sets:3});
   assert.deepEqual(base.late['Push B'][2],{id:'technogym-pure-chest-press',sets:2});
-  assert.deepEqual(base.late['Legs B'].map(r=>r.id),['booty-hip-thrust','cybex-45-legpress','booty-loaded-back-extension','cybex-prone-curl','forward-combo-adduction']);
+  assert.deepEqual(base.late['Legs B'].map(r=>r.id),['booty-hip-thrust','cybex-45-legpress','booty-loaded-back-extension','lexco-masterpro-curl','forward-combo-adduction']);
   assert.deepEqual(base.late['Pull B'].map(r=>r.id),['hammer-iso-high-row','cable-rear','gym80-pullover','db-curl']);
   assert.deepEqual(base.goals,{wt:84,sm:38,bf:20,ab:0.9});assert.equal(base.end,'2026-12-31');
   assert(base.pass.cond.every(x=>x.ok));assert(base.fail.cond.every(x=>!x.ok));assert(base.missing.cond.every(x=>!x.ok));assert.equal(base.pass.cond.length,2);
