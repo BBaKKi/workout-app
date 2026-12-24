@@ -1,6 +1,14 @@
-# 올데이 운동 설명 검토 · 2026-11-10
+# 올데이 운동 설명 검토 · 2026-12-24
 
 현재 88개 운동에 대해 수행 핵심 6항목(높이·몸 위치 / 그립 / 유지할 자세 / 이동 경로 / 힘·자극 방향 / 자세 교정)을 작성했습니다. 기구별 지지대·손잡이·궤적의 차이를 구분하며 기존 이름·ID·분류·기록 키는 그대로입니다.
+
+## 12월 24일 수행 안내
+
+88개 종목에 가벼운 부하로 확인할 동작과 자세가 무너질 때 우선 바꿀 한 가지를 추가했습니다. 기구가 바뀌면 해당 종목의 연습 방법과 교정법이 표시됩니다. 손잡이·패드가 다른 기종은 현장 명판과 조절 범위를 확인하세요. 수축 때 잠깐 멈추거나 복귀에 약 2초를 쓰는 안내는 동작 제어를 연습할 때의 예시입니다.
+
+- [Cybex EAGLE NX 20030 제조사 설명서 17쪽](https://kb.cybexintl.com/Owners_Manuals/Strength/20030-999-4.pdf#page=17)에서 제시하는 손의 높이, 가슴 지지, 팔꿈치가 몸 옆에 오는 끝점을 적용했습니다. 고정 좌석 번호는 사용하지 않습니다.
+- [Panatta Super Lat Pulldown Circular](https://www.panattasport.com/en/free-weight-special/super-lat-pulldown-circular)와 [Hammer Strength ISO High Row](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-high-row)의 손잡이와 당김 경로를 나눠 설명했습니다.
+- [시티드와 라잉 레그컬의 12주 비교](https://pubmed.ncbi.nlm.nih.gov/33009197/)와 [라잉 레그컬에서 발목 자세를 비교한 연구](https://pubmed.ncbi.nlm.nih.gov/37194431/)를 참고했습니다. 발목 각도만으로 종아리 개입이 없어지거나 개별 기구에서 같은 운동 효과가 난다고 가정하지 않습니다.
 
 ## 11월 10일 Gymleco 추가
 

@@ -25,6 +25,8 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    return {id:e.id,labels:[...card.querySelectorAll('dt')].map(el=>el.textContent),text:[...card.querySelectorAll('dd')].map(el=>el.textContent),
     expected:[e.workoutCues.contact,e.workoutCues.move,e.workoutCues.feel,e.workoutCues.adjust],linked:card.querySelector('[data-guide]')?.dataset.guide===e.name,
     notice:card.querySelector('.coach-notice')?.textContent,details:card.querySelectorAll('details').length,
+    open:card.querySelector('.form-guide')?.open,focusArea:card.querySelector('.form-guide strong')?.textContent,
+    form:card.querySelector('.form-practice')?.textContent,check:e.targetCheck,rom:e.rom,
     focus:card.querySelector('.coach-progression b')?.textContent,rule:card.querySelector('.coach-progression span')?.textContent,
     cue:e.progression?.cue};
   }));
@@ -32,12 +34,25 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    assert.deepEqual(g.labels,['시작 자세','왕복 범위','자극점','흐트러지면'],g.id);
    assert.deepEqual(g.text,g.expected,g.id);
    assert(g.text.every(cue=>cue.trim()&&cue.length<=70),g.id);
-   assert(g.linked,g.id);assert.equal(g.details,0,g.id);
+   assert(g.linked,g.id);assert.equal(g.details,1,g.id);assert.equal(g.open,false,g.id);
+   assert.equal(g.focusArea,g.check.focus);
+   const guide=guides.find(e=>e.id===g.id);
+   for(const text of [g.check.practice,g.check.sign,g.check.fix,g.rom,guide.execution.setup,guide.execution.grip,guide.execution.brace,guide.execution.drive,guide.execution.feel]){
+    assert(text&&g.form.includes(text)&&guide.html.includes(text),g.id+' should show the same instructions in both tabs');
+   }
    assert(['중량 우선','반복 우선','반복 후 보조↓'].includes(g.focus),g.id);
    assert(g.cue&&g.rule.includes(g.cue)&&g.rule.length<=75,g.id);
    assert(guides.find(e=>e.id===g.id).html.includes(g.rule),g.id+' must match the catalog');
   }
   assert.equal(new Set(workoutGuides.map(g=>g.text[3])).size,workoutGuides.length,'each exercise needs its own correction');
+  for(const key of ['practice','fix'])assert.equal(new Set(workoutGuides.map(g=>g.check[key])).size,workoutGuides.length,key+' should match the station');
+  const formFor=id=>workoutGuides.find(g=>g.id===id).form;
+  for(const cue of ['손과 어깨','좌석을 올리고','목을 숙여','내려오는 곡선','팔꿈치가 몸통 옆선','날개뼈','이두','손목','동작 그림 17쪽'])assert(formFor('cybex-eagle-nx-row').includes(cue),cue);
+  assert.match(formFor('panatta-circular-lat'),/겨드랑이.*팔꿈치/);
+  assert.match(formFor('hammer-iso-high-row'),/대각선 아래/);
+  for(const id of ['lexco-masterpro-curl','cybex-prone-curl','forward-lying-curl']){
+   for(const cue of ['골반','발목','종아리','롤러'])assert(formFor(id).includes(cue),id+' '+cue);
+  }
   const cardFor=id=>workoutGuides.find(g=>g.id===id).text;
   const [pressStart,pressRange,,pressCorrection]=cardFor('cybex-45-legpress');
   assert.match(pressStart,/등받이/);assert.match(pressRange,/골반.*밀어/);assert.match(pressCorrection,/뒤꿈치.*직전/);
@@ -96,6 +111,18 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   }
   await p.setViewportSize({width:390,height:844});
   assert.equal(await current.locator('.coach-action,.exercise-guide').count(),0);
+  const summary=current.locator('.form-guide>summary');
+  await summary.focus();await p.keyboard.press('Enter');
+  assert.equal(await current.locator('.workout-cues:visible').count(),0);
+  assert(await current.locator('.form-fix').isVisible());
+  for(const width of [320,390,768,1200]){
+   await p.setViewportSize({width,height:844});
+   assert(await current.locator('.form-practice').isVisible());
+   assert(await current.locator('.form-guide').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
+  }
+  await p.setViewportSize({width:390,height:844});
+  await summary.click();assert(await current.locator('.workout-cues').isVisible());
   await current.locator('.workout-guide-link').click();await p.clock.runFor(100);
   assert(await p.locator('#tl').isChecked());
   assert.equal(await p.locator('.lib-card[open]').evaluate(el=>LibApp._items[+el.dataset.i].name),name);
@@ -116,7 +143,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.equal(await p.evaluate(()=>JSON.stringify({plan:TRAINING_PLAN,custom:ExLog.plan,records:ExLog.data})),unchanged);
   const seated=guides.find(e=>e.id==='lexco-masterpro-curl');
   for(const cue of ['회전축','허벅지','엉덩이가 앞으로 밀리면 중량'])assert(JSON.stringify(seated.execution).includes(cue));
-  const escaped=await p.evaluate(()=>{const e=structuredClone(EXERCISE_LIBRARY.find(e=>e.id==='cybex-arm-curl'));e.execution.grip='<img src=x onerror=alert(1)>';e.executionNotice.text='<script>bad()</script>';e.coaching.corrections=[{sign:'<img src=x>',fix:'<script>bad()</script>'}];return ExerciseCoaching.html(e);});
+  const escaped=await p.evaluate(()=>{const e=structuredClone(EXERCISE_LIBRARY.find(e=>e.id==='cybex-arm-curl'));e.execution.grip='<img src=x onerror=alert(1)>';e.executionNotice.text='<script>bad()</script>';e.coaching.corrections=[{sign:'<img src=x>',fix:'<script>bad()</script>'}];e.targetCheck.fix='<img src=x>';e.targetCheck.focus='<script>bad()</script>';return ExerciseCoaching.html(e)+ExerciseCoaching.workoutHTML(e);});
   assert(!escaped.includes('<img'));assert(!escaped.includes('<script>'));assert(escaped.includes('&lt;img'));
   const escapedCues=await p.evaluate(()=>{
    const e=structuredClone(EXERCISE_LIBRARY.find(e=>e.id==='cybex-arm-curl'));

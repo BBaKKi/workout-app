@@ -95,8 +95,7 @@
    'cable-pushdown':['paramount-triceps',2,10,15]
   },
   'Push B':{'standing-lateral-raise-machine':['db-lateral',3,12,20]},
-  'Pull B':{'cybex-arm-curl':['db-curl',2,10,15]},
-  'Legs B':{'lexco-masterpro-curl':['cybex-prone-curl',3,10,15]}
+  'Pull B':{'cybex-arm-curl':['db-curl',2,10,15]}
  };
  const legacyReview=applyChanges(firstReview,splitEquipment);
  const legacyReviewWithCrunch=applyChanges(reviewRoutine(decemberWithCrunch),splitEquipment);
@@ -186,8 +185,13 @@
  const restoredSlots=aliasesFor(curlRestore);
  const reviewedSlots=aliasesFor(machineReview);
  const splitSlots=aliasesFor(splitEquipment);
+ // Legs B briefly used the prone curl in 7.8.1. Match its editor settings
+ // separately from the upper-body changes, without renaming either machine's logs.
+ const beforeSplit=makeDefaults(reviewed(firstReview));
+ splitSlots['Legs B']={[station('lexco-masterpro-curl')]:station('cybex-prone-curl')};
+ beforeSplit['Legs B'][station('cybex-prone-curl')]={sets:3,min:10,max:15};
  const revisions=[
-  {date:reviewDate,slots:splitSlots,before:makeDefaults(reviewed(firstReview))},
+  {date:reviewDate,slots:splitSlots,before:beforeSplit},
   {date:reviewDate,slots:reviewedSlots,before:dosesByRevision.get(repItems)},
   {date:revisionDate,slots:restoredSlots,before:dosesByRevision.get(equipmentItems)},
   {date:revisionDate,slots:equipmentSlots,before:dosesByRevision.get(balancedItems)},
@@ -209,7 +213,7 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:reviewDate+'.allday.3',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:reviewDate+'.allday.4',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   volumeState,validVolumeHistory,extraSet,volumeTotals:levels,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
@@ -238,7 +242,7 @@
   cardio:{sessions:3,min:20,max:25},
   preparation(day){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],
-   ['레그컬','무릎 옆을 회전축에 맞춥니다. 시티드는 허벅지와 등을 패드에, 라잉은 골반 앞쪽을 패드에 붙이세요. 종아리가 먼저 지치면 중량과 롤러 위치를 확인하세요.'],
+   ['시티드 레그컬 · A와 B 공통','무릎 옆을 회전축에 맞추고 허벅지와 골반을 고정하세요. 발목은 편하게 두고 무릎을 펴는 동안 허벅지 뒤로 무게를 받으세요. 자리가 없으면 기구 대안에서 라잉을 선택할 수 있습니다.'],
    ['그립이 먼저 풀리면','로디드 백 익스텐션도 손잡이를 잡아야 합니다. 손이 먼저 풀리면 중량·손잡이·스트랩 체결을 확인하고, 하체가 한계에 도달한 것으로 판단해 증량하지 않습니다.']
   ].concat(day==='Legs B'?[
    ['둔근과 허벅지 안쪽','힙 쓰러스트는 골반을 들어 엉덩이를 조이고, 내전은 허벅지 안쪽으로 패드를 모읍니다. 힙 쓰러스트 자리가 없으면 레그프레스를 먼저 하고, 자리가 나면 돌아오세요.'],
@@ -247,7 +251,7 @@
    ['주 2–3회 · 약 5분','상체 운동 전 아래 두 동작을 맨손이나 아주 가볍게 연습합니다. 4회 이상 더 할 여유를 남기고 본운동 전에 지치지 않게 하세요. 본세트와 별도로 진행하는 준비동작입니다.'],
    ['전완 월슬라이드 · 2×8–12','전완을 어깨너비로 벽에 대고 가볍게 밀며 위로 미끄러뜨립니다. 갈비뼈·허리가 들리지 않는 높이까지만 올리세요. 날개뼈가 갈비뼈를 따라 위로 돌게 두고 뒤·아래로 묶지 않습니다.'],
    ['가슴 지지 Y 레이즈 · 2×10–12','인클라인 벤치에 가슴을 대고 엄지를 위로 향한 채 팔을 Y자로 뻗습니다. 가슴 지지를 유지한 범위에서 작게 들고, 턱·허리가 들리면 팔 높이나 부하를 낮추세요.'],
-   ['본운동','첫 프레스·로우는 별도 준비 세트로 중량을 올립니다. 가슴 지지 로우는 팔을 보낼 때 견갑골도 자연스럽게 움직이고, 머리 위로 미는 종목은 팔과 함께 견갑골이 위로 회전하게 둡니다.']
+   ['첫 종목 준비 세트',day.startsWith('Pull')?'가볍게 2–3회 당겨 보세요. 팔도 함께 씁니다. 이두나 손이 먼저 한계에 와서 위팔이 멈추거나 자세가 바뀌면 한 단계 낮추세요. 돌아갈 때 날개뼈가 팔을 따라 움직여도 가슴과 골반은 제자리에 둡니다.':'가벼운 중량으로 손목과 팔꿈치가 미는 방향에 맞는지 확인합니다. 머리 위로 밀 때는 팔과 함께 날개뼈가 위로 회전하도록 두세요.']
   ].concat(day==='Push B'?[
    ['오버헤드 삼두 · 머신 대안','위팔을 머리 옆에 두고 갈비뼈·골반 정렬을 유지합니다. 가벼운 부하에서도 허리를 젖혀야 팔이 올라가면 종목 교체에서 Paramount 또는 Cybex 트라이셉스 암 익스텐션을 선택하세요. 머신 기록의 kg을 케이블에 그대로 적용하지 않습니다.'],
    ['가슴 플라이 · 한 자리 선택','펙덱 자리는 Gymleco 인클라인 플라이나 케이블 플라이로 교체할 수 있습니다. 플라이를 추가하기보다 같은 자리를 바꾸고, 새 기구의 중량은 따로 정합니다.']

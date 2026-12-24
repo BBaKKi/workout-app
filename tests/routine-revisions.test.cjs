@@ -119,7 +119,7 @@ test('December 24 adds two independent adductor sets and keeps each upper body d
  const describe=day=>plain(c.rows(day,after).map(r=>[c.GymInventory.find(r.name).id,r.sets,r.min,r.max]));
  assert.deepEqual(describe('Legs B'),[
   ['booty-hip-thrust',2,10,15],['cybex-45-legpress',3,10,15],['booty-loaded-back-extension',2,10,15],
-  ['cybex-prone-curl',3,10,15],['forward-combo-adduction',2,12,20]
+  ['lexco-masterpro-curl',3,10,15],['forward-combo-adduction',2,12,20]
  ]);
  assert.deepEqual(describe('Pull A').at(-1),['cybex-arm-curl',2,10,15]);
  assert.deepEqual(describe('Push B')[2],['technogym-pure-chest-press',2,8,12]);
@@ -358,19 +358,19 @@ test('busy station suggestions use distinct catalog entries, movement and free s
  }
 });
 
-test('A/B defaults use separate stations and preserve v7.8.0 choices, custom sets and records',()=>{
+test('A/B share only the seated curl and preserve previous choices, custom sets and records',()=>{
  const c=fixture(),p=c.TRAINING_PLAN,date='2026-12-24';
  const key=e=>e.stationId||e.source.file||(e.equipmentType==='dumbbell'?'dumbbells':e.id);
  const equipment=side=>p.cycle.filter(day=>day.endsWith(side)).flatMap(day=>c.rows(day,date).map(r=>c.GymInventory.find(r.name)));
  const a=equipment('A'),b=equipment('B');
- assert.equal(new Set([...a,...b].map(e=>e.id)).size,26);
- assert(!b.some(e=>a.some(x=>key(x)===key(e))));
+ assert.equal(new Set([...a,...b].map(e=>e.id)).size,25);
+ assert.deepEqual(plain(b.filter(e=>a.some(x=>key(x)===key(e))).map(e=>e.id)),['lexco-masterpro-curl']);
  const changed=[
   ['Push A','technogym-pure-chest-press','nautilus-vertical-chest','hammer-horizontal'],
   ['Push A','cable-pushdown','paramount-triceps','cybex-triceps-arm-extension'],
   ['Push B','standing-lateral-raise-machine','db-lateral','cable-lateral'],
   ['Pull B','cybex-arm-curl','db-curl','cable-curl'],
-  ['Legs B','lexco-masterpro-curl','cybex-prone-curl','forward-lying-curl']
+  ['Legs B','cybex-prone-curl','lexco-masterpro-curl','forward-lying-curl']
  ];
  for(const [day,oldId,newId,altId] of changed){
   c.ExLog.plan={};c.ExLog.activeData={};
