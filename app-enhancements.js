@@ -31,13 +31,17 @@
     const swaps=p.swap||{},removed=p.rm||[];
     const history=base.includes(original)?TRAINING_PLAN.slotHistory(day,original,date).filter(old=>!p.add?.includes(old.name)):[];
     const prior=history.find(old=>Object.hasOwn(swaps,old.name))||history.find(old=>p.config?.[old.name])||history[0];
-    const previous=prior?.name,oldDose=prior?.dose,priorCfg=p.config?.[previous],directCfg=p.config?.[original];
+    const previous=prior?.name,oldDose=prior?.dose,priorCfg=p.config?.[previous],stored=p.config?.[original];
     const candidate=Object.hasOwn(swaps,original)?swaps[original]:swaps[previous];
     // Resolve old slot migrations against their original doses before applying this movement's new range.
     const d=this.defaults(day,original,date,true),keys=['sets','min','max'];
     // An editor save also persists untouched defaults. An intentionally tuned machine can keep its own dose.
     const differentDose=oldDose&&keys.some(k=>oldDose[k]!==d[k]);
     const tunedOld=oldDose&&(differentDose||prior?.keepTuned)&&priorCfg&&keys.some(k=>Number.isFinite(priorCfg[k])&&priorCfg[k]!==oldDose[k]);
+    // A returning default (e.g. Push B dumbbells) can still have an untouched
+    // editor row from before the machine was added. Don't erase a later edit.
+    const untouched=stored&&!stored.setsEdited&&!stored.repEdited&&keys.every(k=>!Number.isFinite(stored[k])||stored[k]===d[k]);
+    const directCfg=date>=TRAINING_PLAN.reviewDate&&tunedOld&&untouched&&!Object.hasOwn(swaps,original)?null:stored;
     const keepOld=!directCfg&&!RecordModel.activeName(candidate)&&tunedOld;
     const name=RecordModel.activeName(candidate)?candidate:keepOld?previous:original;
     if(removed.includes(original)||history.some(old=>removed.includes(old.name))||seen.has(name))return null;seen.add(name);

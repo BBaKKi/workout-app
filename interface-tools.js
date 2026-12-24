@@ -123,6 +123,11 @@
           input.before(label);label.append(input);
         }
         const log=form.closest('.ex-log'),edit=log.dataset.editIdx;
+        const weight=form.querySelector('.wl-kg-input');
+        if(weight&&GymInventory.find(log.dataset.exname)?.equipmentType==='dumbbell'){
+          weight.parentElement.firstChild.textContent='한 손 중량 (kg)';
+          weight.setAttribute('aria-label','덤벨 한 손 중량 (kg)');
+        }
         const set=edit!==''&&edit!=null?WorkoutTools.sets(ExLog.date,log.dataset.exname)[+edit]:null;
         const unit=RecordModel.unit(log.dataset.exname,set);
         const repetitions=form.querySelector('.wl-rp-input');

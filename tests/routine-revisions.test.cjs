@@ -119,7 +119,7 @@ test('December 24 adds two independent adductor sets and keeps each upper body d
  const describe=day=>plain(c.rows(day,after).map(r=>[c.GymInventory.find(r.name).id,r.sets,r.min,r.max]));
  assert.deepEqual(describe('Legs B'),[
   ['booty-hip-thrust',2,10,15],['cybex-45-legpress',3,10,15],['booty-loaded-back-extension',2,10,15],
-  ['lexco-masterpro-curl',3,10,15],['forward-combo-adduction',2,12,20]
+  ['cybex-prone-curl',3,10,15],['forward-combo-adduction',2,12,20]
  ]);
  assert.deepEqual(describe('Pull A').at(-1),['cybex-arm-curl',2,10,15]);
  assert.deepEqual(describe('Push B')[2],['technogym-pure-chest-press',2,8,12]);
@@ -127,7 +127,8 @@ test('December 24 adds two independent adductor sets and keeps each upper body d
  assert.deepEqual(plain(p.targets(after)),{...plain(p.targets(before)),'내전근':2});
  for(const day of p.cycle){
   const old=c.rows(day,before),next=c.rows(day,after);
-  if(['Push A','Legs A','Pull B'].includes(day))assert.deepEqual(plain(old),plain(next));
+  if(day==='Legs A')assert.deepEqual(plain(old),plain(next));
+  if(day!=='Legs B')assert.deepEqual(plain(old.map(r=>[r.sets,r.min,r.max])),plain(next.map(r=>[r.sets,r.min,r.max])));
   assert.deepEqual(plain(p.exercises[day]),plain(next.map(r=>r.name)));
   assert.deepEqual(plain(p.exercisesFor(day,undefined,{})),plain(p.exercises[day]));
   for(const row of next){
@@ -190,7 +191,7 @@ test('machine replacements honor recent and older settings and distinguish added
  const c=fixture(),date='2026-12-03',current=c.name('cybex-arm-curl'),machine=c.name('cable-curl'),hammer=c.name('db-hammer'),alt=c.name('db-curl');
  const find=()=>c.rows('Pull B',date).find(r=>r.original===current);
  for(const old of [machine,hammer]){
-  assert.equal(c.TRAINING_PLAN.currentSlot('Pull B',old),current);
+  assert.equal(c.TRAINING_PLAN.currentSlot('Pull B',old),c.name('db-curl'));
   c.ExLog.plan={'Pull B':{config:{[old]:{sets:2,min:10,max:15}}}};
   assert.equal(find().name,current);
   c.ExLog.plan['Pull B'].config[old]={sets:3,min:8,max:12};
@@ -354,5 +355,42 @@ test('busy station suggestions use distinct catalog entries, movement and free s
     if(current.stationId)assert.notEqual(alt.stationId,current.stationId);
    }
   }
+ }
+});
+
+test('A/B defaults use separate stations and preserve v7.8.0 choices, custom sets and records',()=>{
+ const c=fixture(),p=c.TRAINING_PLAN,date='2026-12-24';
+ const key=e=>e.stationId||e.source.file||(e.equipmentType==='dumbbell'?'dumbbells':e.id);
+ const equipment=side=>p.cycle.filter(day=>day.endsWith(side)).flatMap(day=>c.rows(day,date).map(r=>c.GymInventory.find(r.name)));
+ const a=equipment('A'),b=equipment('B');
+ assert.equal(new Set([...a,...b].map(e=>e.id)).size,26);
+ assert(!b.some(e=>a.some(x=>key(x)===key(e))));
+ const changed=[
+  ['Push A','technogym-pure-chest-press','nautilus-vertical-chest','hammer-horizontal'],
+  ['Push A','cable-pushdown','paramount-triceps','cybex-triceps-arm-extension'],
+  ['Push B','standing-lateral-raise-machine','db-lateral','cable-lateral'],
+  ['Pull B','cybex-arm-curl','db-curl','cable-curl'],
+  ['Legs B','lexco-masterpro-curl','cybex-prone-curl','forward-lying-curl']
+ ];
+ for(const [day,oldId,newId,altId] of changed){
+  c.ExLog.plan={};c.ExLog.activeData={};
+  const old=c.name(oldId),name=c.name(newId),alt=c.name(altId);
+  const get=()=>c.rows(day,date).find(r=>r.original===name);
+  const current=get(),dose=p.replacedDose(day,name,date);
+  assert.equal(current.name,name);
+  assert.equal(p.currentSlot(day,old),name);
+  assert.deepEqual([current.sets,current.min,current.max],[dose.sets,dose.min,dose.max]);
+  c.ExLog.plan[day]={config:{[old]:{...dose}}};assert.equal(get().name,name);
+  c.ExLog.plan[day]={swap:{[old]:alt}};assert.equal(get().name,alt);
+  c.ExLog.plan[day]={rm:[old]};assert.equal(get(),undefined);
+  c.ExLog.plan[day]={config:{[old]:{sets:5,setsEdited:true,min:11,max:18,repEdited:true}}};
+  assert.deepEqual([get().name,get().sets,get().min,get().max],[old,5,11,18]);
+  c.ExLog.plan={};
+  const snapshot={...current,name:old,original:old};
+  c.ExLog.activeData[date]={day,exercises:[{name:old,sets:[{weight:27,reps:11}]}],routineSnapshots:{[day]:{rows:[snapshot]}}};
+  const before=JSON.stringify(c.ExLog.activeData);
+  assert.deepEqual(plain(c.AppFeatures.routine(day,date)),[plain(snapshot)]);
+  assert(c.AppFeatures.routine(day,'2026-12-25').some(r=>r.name===name));
+  assert.equal(JSON.stringify(c.ExLog.activeData),before);
  }
 });

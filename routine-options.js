@@ -6,8 +6,8 @@
  const volume=()=>TRAINING_PLAN.volumeState(ExLog.date);
  const stages=TRAINING_PLAN.volumeTotals;
  const variations={
-  'Push A':'cable-pushdown','Pull A':'cybex-eagle-nx-row','Legs A':'combo-a-abduction',
-  'Push B':'pec-deck-fly','Pull B':'gym80-pullover','Legs B':'lexco-masterpro-curl'
+  'Push A':['paramount-triceps','cable-pushdown'],'Pull A':['cybex-eagle-nx-row'],'Legs A':['combo-a-abduction'],
+  'Push B':['pec-deck-fly'],'Pull B':['gym80-pullover'],'Legs B':['cybex-prone-curl','lexco-masterpro-curl']
  };
  function button(text,className,click){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.className=className;b.onclick=click;return b;
@@ -90,7 +90,7 @@
  function variationButton(day){
   const b=$('#routine-variation');b.hidden=true;
   if(!writable(day))return;
-  const row=AppFeatures.routine(day).find(r=>GymInventory.find(r.name)?.id===variations[day]);
+  const row=AppFeatures.routine(day).find(r=>variations[day]?.includes(GymInventory.find(r.name)?.id));
   if(!row||started(day,row.name)||ExLog.activeSession().dayOverrides?.[day]?.[row.original])return;
   const choice=choices(day,row)[0];
   if(!choice)return;

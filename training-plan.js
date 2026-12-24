@@ -86,7 +86,20 @@
   return plan;
  }
  // Editor values saved before 12/16 still need their original ranges for comparison.
- const legacyReview=reviewRoutine(decemberItems),legacyReviewWithCrunch=reviewRoutine(decemberWithCrunch);
+ // The first Dec 24 template shipped before the A/B equipment change. Keep its
+ // prescriptions for matching saved editor defaults and already customized slots.
+ const firstReview=reviewRoutine(decemberItems);
+ const splitEquipment={
+  'Push A':{
+   'technogym-pure-chest-press':['nautilus-vertical-chest',2,8,12],
+   'cable-pushdown':['paramount-triceps',2,10,15]
+  },
+  'Push B':{'standing-lateral-raise-machine':['db-lateral',3,12,20]},
+  'Pull B':{'cybex-arm-curl':['db-curl',2,10,15]},
+  'Legs B':{'lexco-masterpro-curl':['cybex-prone-curl',3,10,15]}
+ };
+ const legacyReview=applyChanges(firstReview,splitEquipment);
+ const legacyReviewWithCrunch=applyChanges(reviewRoutine(decemberWithCrunch),splitEquipment);
  const items=reviewed(legacyReview),withCustomCrunch=reviewed(legacyReviewWithCrunch);
  function hasCustomCrunch(plan,day){
   if(day!=='Legs B'&&day!=='Push A')return false;
@@ -111,7 +124,7 @@
   if(legacyReps||date&&date<repDate)return custom?decemberWithCrunch:decemberItems;
   return custom?repItemsWithCrunch:repItems;
  };
- const focus={'Push A':'가슴·측면 어깨 · 푸시다운','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 오버헤드 삼두','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
+ const focus={'Push A':'가슴 · 측면 어깨 · 삼두','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 오버헤드 삼두','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
  const lib=window.EXERCISE_LIBRARY||[];
  const canonical=n=>{const e=lib.find(e=>e.name===n)||lib.find(e=>(e.aka||[]).includes(n));return e?e.name:n;};
  // The declared day sequence is the training order; library priority is only explanatory.
@@ -151,7 +164,7 @@
  if(!validVolumeHistory(config.volumeHistory))delete config.volumeHistory;
  const stages={
   'Push A':{[station('standing-lateral-raise-machine')]:1},
-  'Push B':{[station('standing-lateral-raise-machine')]:1},
+  'Push B':{[station('db-lateral')]:1},
   'Legs A':{[station('lexco-masterpro-curl')]:2},
   'Legs B':{[station('booty-hip-thrust')]:2,[station('booty-loaded-back-extension')]:2}
  };
@@ -172,7 +185,9 @@
  const equipmentSlots=aliasesFor(equipmentChanges);
  const restoredSlots=aliasesFor(curlRestore);
  const reviewedSlots=aliasesFor(machineReview);
+ const splitSlots=aliasesFor(splitEquipment);
  const revisions=[
+  {date:reviewDate,slots:splitSlots,before:makeDefaults(reviewed(firstReview))},
   {date:reviewDate,slots:reviewedSlots,before:dosesByRevision.get(repItems)},
   {date:revisionDate,slots:restoredSlots,before:dosesByRevision.get(equipmentItems)},
   {date:revisionDate,slots:equipmentSlots,before:dosesByRevision.get(balancedItems)},
@@ -183,7 +198,7 @@
  function slotHistory(day,original,date){
   let name=original;
   const history=[];
-  const keepTuned=(!date||date>=reviewDate)&&!!reviewedSlots[day]?.[original]||
+  const keepTuned=(!date||date>=reviewDate)&&!!(splitSlots[day]?.[original]||reviewedSlots[day]?.[original])||
    (!date||date>=revisionDate)&&!!(restoredSlots[day]?.[original]||equipmentSlots[day]?.[original]);
   for(const revision of revisions){
    if(date&&revision.date&&date<revision.date)continue;
@@ -194,7 +209,7 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:reviewDate+'.allday.2',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:reviewDate+'.allday.3',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   volumeState,validVolumeHistory,extraSet,volumeTotals:levels,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
@@ -223,7 +238,7 @@
   cardio:{sessions:3,min:20,max:25},
   preparation(day){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],
-   ['시티드 레그컬','무릎 옆을 회전축에 맞추고 허벅지 패드·등받이로 몸을 고정합니다. 발목은 편안한 각도를 유지하고, 종아리가 먼저 지치면 중량과 롤러 위치를 다시 맞추세요.'],
+   ['레그컬','무릎 옆을 회전축에 맞춥니다. 시티드는 허벅지와 등을 패드에, 라잉은 골반 앞쪽을 패드에 붙이세요. 종아리가 먼저 지치면 중량과 롤러 위치를 확인하세요.'],
    ['그립이 먼저 풀리면','로디드 백 익스텐션도 손잡이를 잡아야 합니다. 손이 먼저 풀리면 중량·손잡이·스트랩 체결을 확인하고, 하체가 한계에 도달한 것으로 판단해 증량하지 않습니다.']
   ].concat(day==='Legs B'?[
    ['둔근과 허벅지 안쪽','힙 쓰러스트는 골반을 들어 엉덩이를 조이고, 내전은 허벅지 안쪽으로 패드를 모읍니다. 힙 쓰러스트 자리가 없으면 레그프레스를 먼저 하고, 자리가 나면 돌아오세요.'],
@@ -236,8 +251,12 @@
   ].concat(day==='Push B'?[
    ['오버헤드 삼두 · 머신 대안','위팔을 머리 옆에 두고 갈비뼈·골반 정렬을 유지합니다. 가벼운 부하에서도 허리를 젖혀야 팔이 올라가면 종목 교체에서 Paramount 또는 Cybex 트라이셉스 암 익스텐션을 선택하세요. 머신 기록의 kg을 케이블에 그대로 적용하지 않습니다.'],
    ['가슴 플라이 · 한 자리 선택','펙덱 자리는 Gymleco 인클라인 플라이나 케이블 플라이로 교체할 수 있습니다. 플라이를 추가하기보다 같은 자리를 바꾸고, 새 기구의 중량은 따로 정합니다.']
-  ]:/^Pull /.test(day)?[
-   ['Cybex 암컬 자리가 없을 때','암컬 카드의 교체 목록에서 케이블 바이셉스 컬을 고르고 ‘이 날짜만’을 누르세요.']
+  ]:day==='Push A'?[
+   ['삼두 익스텐션','머신은 팔꿈치와 회전축을 맞추고 위팔을 패드에 붙입니다. 어깨가 따라 올라가기 전에 멈추세요.']
+  ]:day==='Pull A'?[
+   ['Cybex 암컬 자리가 없을 때','기구 대안에서 케이블 바이셉스 컬을 선택하면 이 날짜만 바뀝니다.']
+  ]:day==='Pull B'?[
+   ['덤벨 컬','손바닥을 앞으로 두고 위팔을 몸 옆에 고정합니다. 팔꿈치가 앞으로 밀리거나 몸통이 젖혀지면 중량을 낮추세요.']
   ]:[]);},
   cardioHint(day){return (/^Legs/.test(day)?'하체 날은 웨이트 우선. 추가 유산소는 필수가 아니며 가벼운 걷기 정도로 마칩니다. ':'상체 운동 후 주 '+this.cardio.sessions+'회, 회당 '+this.cardio.min+'–'+this.cardio.max+'분부터 시작하세요. ')+
    '문장으로 대화 가능한 강도. 걷기는 경사 0–3%부터 조절하고, 종아리가 먼저 지치면 경사를 낮추거나 낮은 저항의 자전거로 바꾸세요.';},

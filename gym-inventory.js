@@ -13,6 +13,11 @@
  // Shortlists for a busy station. Keep the direction of the movement, not just a broad
  // muscle bucket (e.g. hip abduction, leg curls and hip thrusts share one bucket).
  const preferred={
+  'nautilus-vertical-chest':['hammer-horizontal','technogym-pure-chest-press','smith-bench'],
+  'paramount-triceps':['cybex-triceps-arm-extension','cable-pushdown'],
+  'db-lateral':['standing-lateral-raise-machine','cable-lateral'],
+  'db-curl':['cybex-arm-curl','cable-curl'],
+  'cybex-prone-curl':['forward-lying-curl','lexco-masterpro-curl'],
   'hammer-incline':['smith-incline','barbell-incline'],
   'standing-lateral-raise-machine':['cable-lateral','db-lateral'],
   'technogym-pure-chest-press':['hammer-horizontal','nautilus-vertical-chest','smith-bench'],
