@@ -43,18 +43,19 @@ const server=http.createServer((q,r)=>{
   await p.locator('#focus-exercise').selectOption('0');await swap();await choose('smith-hip-thrust');
   assert.match(await active(),/스미스 힙 쓰러스트/);assert.match(await p.locator('#log-progress .lp-txt').textContent(),/14/);
   await swap();await choose('booty-hip-thrust');assert.match(await active(),/Booty Builder 힙 쓰러스트/);
-  await p.locator('#focus-exercise').selectOption('3');await swap();await choose('cybex-prone-curl');
-  assert.match(await active(),/라잉 레그컬/);
+  await p.locator('#focus-exercise').selectOption('3');assert.match(await active(),/Cybex EAGLE 라잉 레그컬/);
+  await swap();await choose('forward-lying-curl');
+  assert.match(await active(),/FORWARD 라잉 레그컬/);
   await click('.af-current .ex-log-add-btn');await p.locator('.af-current .wl-kg-input').fill('15');
   await p.locator('.af-current .wl-rp-input').fill('12');await click('.af-current .wl-confirm-btn');
   assert(!(await p.locator('.af-current .station-open').isVisible()));
   assert.equal(await p.locator('#log-progress .lp-bar').getAttribute('aria-valuenow'),'1');
   const day=()=>p.evaluate(()=>[AppFeatures.routine('Legs B')[3].name,ExLog.activeSession().exercises[0].name,AppFeatures.routine('Legs B','2027-01-29')[3].name]);
-  const saved=await day();assert.equal(saved[0],saved[1]);assert.match(saved[2],/시티드 레그컬/);
+  const saved=await day();assert.equal(saved[0],saved[1]);assert.match(saved[2],/Cybex EAGLE 라잉 레그컬/);
   await reload();assert.deepEqual(await day(),saved);
   await date('2027-01-29');await p.evaluate(()=>{ExLog.stopRest();ExLog.switchDay('Legs A');});
   await p.locator('#focus-exercise').selectOption('1');await swap();
-  assert.equal(await p.locator('#station-list button').first().getAttribute('data-station'),'forward-lying-curl');
+  assert.equal(await p.locator('#station-list button').first().getAttribute('data-station'),'cybex-prone-curl');
   assert.match(await p.locator('#station-list').textContent(),/15kg × 12회/);
   await choose('forward-lying-curl');assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs A')[1].sets),4);
   await p.locator('#focus-exercise').selectOption('2');await swap();
@@ -65,6 +66,23 @@ const server=http.createServer((q,r)=>{
   assert.deepEqual(await totals(),[11,11,11,12,10,12]);
   assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs A')[1].sets),4);
   assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs B','2027-01-28')[0].sets),3);
+  await date('2027-01-30');
+  for(const [day,idx,pattern,count] of [
+   ['Push A',2,/Nautilus Nitro 버티컬 체스트/,2],['Push A',3,/Paramount/,2],
+   ['Push B',1,/덤벨 래터럴/,4],['Push B',2,/Technogym/,2],
+   ['Pull A',3,/Cybex 바이셉스 암컬/,2],['Pull B',3,/덤벨 바이셉스 컬/,2]
+  ]){
+   await p.evaluate(day=>ExLog.switchDay(day),day);
+   await p.locator('#focus-exercise').selectOption(String(idx));
+   assert.match(await active(),pattern);
+   assert((await p.locator('.af-current .tag.t-s').innerText()).includes(count+'×'));
+   if((await active()).includes('덤벨')){
+    await click('.af-current .ex-log-add-btn');
+    assert(await p.locator('.af-current .wl-kg-input').getAttribute('aria-label')==='덤벨 한 손 중량 (kg)');
+    await noOverflow();await click('.af-current .wl-cancel-btn');
+   }
+   await noOverflow();
+  }
   await noOverflow();assert.deepEqual(errors,[]);
   console.log('PASS: recovery decisions, reload, backup, frozen dates, rotation, alternative history and deferred exercises at phone width');
  }finally{await browser.close();server.close();}
