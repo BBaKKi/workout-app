@@ -1,0 +1,71 @@
+// Check the real controls at phone width using isolated storage and local assets only.
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((q,r)=>{
+ const f=path.join(root,q.url==='/'?'index.html':q.url.split('?')[0]);
+ if(!fs.existsSync(f)){r.writeHead(404);return r.end();}
+ r.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html');r.end(fs.readFileSync(f));
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+ try{
+  const p=await browser.newPage({viewport:{width:320,height:720},timezoneId:'Asia/Seoul',serviceWorkers:'block'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6500);
+  const today=d=>new Date(d+'T06:00:00Z');
+  await p.clock.install({time:today('2027-01-07')});
+  const reload=async()=>{await p.reload();await p.waitForFunction(()=>window.ReferenceHistory?.ready);};
+  const date=async d=>{await p.clock.setSystemTime(today(d));await p.evaluate(d=>ExLog.goDate(d),d);};
+  const totals=()=>p.evaluate(()=>TRAINING_PLAN.cycle.map(d=>AppFeatures.templateRoutine(d).reduce((s,r)=>s+r.sets,0)));
+  const click=s=>p.locator(s).click(),swap=()=>click('.af-current .station-open');
+  const active=()=>p.locator('.af-current .ex-nm').textContent();
+  const choose=id=>click('#station-list [data-station="'+id+'"]');
+  const noOverflow=async()=>assert(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(x=>x.scrollWidth<=x.clientWidth+1)));
+  await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForFunction(()=>window.ReferenceHistory?.ready);
+  assert.deepEqual(await totals(),[10,11,11,11,10,12]);
+  await click('#volume-check');await noOverflow();await click('#volume-choices button:last-child');
+  assert(!(await p.locator('#volume-check').isVisible()));await reload();
+  assert.equal(await p.evaluate(()=>TRAINING_PLAN.volumeState(_todayKey()).next),'2027-01-14');
+  await date('2027-01-14');
+  await p.evaluate(()=>{ExLog.switchDay('Push A');WorkoutTools.capture('Push A');});
+  await click('#volume-check');await click('#volume-choices .af-primary');
+  assert.deepEqual(await totals(),[11,11,11,12,10,12]);
+  assert.equal(await p.evaluate(()=>AppFeatures.routine('Push A')[1].sets),3);
+  await date('2027-01-21');assert(!(await p.locator('#volume-check').isVisible()));
+  await date('2027-01-28');await click('#volume-check');await click('#volume-choices .af-primary');
+  await reload();assert.deepEqual(await totals(),[11,11,12,12,10,14]);
+  assert.equal(await p.evaluate(()=>RECO_TARGET['측면삼각']),8);
+  assert.equal(await p.evaluate(()=>RECO_TARGET['후면사슬']),15);
+  assert(await p.evaluate(async()=>SafeBackup.validate(JSON.stringify({app:'fit-tracker',version:2,data:await Backup._collect()})).training_config_v1.includes('volumeHistory')));
+  await p.evaluate(()=>ExLog.switchDay('Legs B'));await swap();await noOverflow();
+  await click('#station-next');assert.match(await active(),/45도 레그프레스/);
+  assert(!(await p.evaluate(()=>!!ExLog.session().routineSnapshots?.['Legs B'])),'waiting must not skip or save');
+  await p.locator('#focus-exercise').selectOption('0');await swap();await choose('smith-hip-thrust');
+  assert.match(await active(),/스미스 힙 쓰러스트/);assert.match(await p.locator('#log-progress .lp-txt').textContent(),/14/);
+  await swap();await choose('booty-hip-thrust');assert.match(await active(),/Booty Builder 힙 쓰러스트/);
+  await p.locator('#focus-exercise').selectOption('3');await swap();await choose('cybex-prone-curl');
+  assert.match(await active(),/라잉 레그컬/);
+  await click('.af-current .ex-log-add-btn');await p.locator('.af-current .wl-kg-input').fill('15');
+  await p.locator('.af-current .wl-rp-input').fill('12');await click('.af-current .wl-confirm-btn');
+  assert(!(await p.locator('.af-current .station-open').isVisible()));
+  assert.equal(await p.locator('#log-progress .lp-bar').getAttribute('aria-valuenow'),'1');
+  const day=()=>p.evaluate(()=>[AppFeatures.routine('Legs B')[3].name,ExLog.activeSession().exercises[0].name,AppFeatures.routine('Legs B','2027-01-29')[3].name]);
+  const saved=await day();assert.equal(saved[0],saved[1]);assert.match(saved[2],/시티드 레그컬/);
+  await reload();assert.deepEqual(await day(),saved);
+  await date('2027-01-29');await p.evaluate(()=>{ExLog.stopRest();ExLog.switchDay('Legs A');});
+  await p.locator('#focus-exercise').selectOption('1');await swap();
+  assert.equal(await p.locator('#station-list button').first().getAttribute('data-station'),'forward-lying-curl');
+  assert.match(await p.locator('#station-list').textContent(),/15kg × 12회/);
+  await choose('forward-lying-curl');assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs A')[1].sets),4);
+  await p.locator('#focus-exercise').selectOption('2');await swap();
+  assert.equal(await p.locator('#station-list button').count(),0);await click('#station-next');assert.match(await active(),/외전/);
+  await click('#routine-overview > summary');await click('#routine-variation');await noOverflow();
+  await click('#station-list button:first-child');assert.match(await active(),/스탠딩 힙 어브덕션/);
+  await click('#routine-overview > summary');await click('#volume-review');await click('#volume-choices button:last-child');
+  assert.deepEqual(await totals(),[11,11,11,12,10,12]);
+  assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs A')[1].sets),4);
+  assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs B','2027-01-28')[0].sets),3);
+  await noOverflow();assert.deepEqual(errors,[]);
+  console.log('PASS: recovery decisions, reload, backup, frozen dates, rotation, alternative history and deferred exercises at phone width');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

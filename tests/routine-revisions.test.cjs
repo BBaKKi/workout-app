@@ -283,3 +283,76 @@ test('saved snapshots and original records remain unchanged, including future sa
  c.rows('Push B');c.rows('Legs B');c.TRAINING_PLAN.preparation('Legs B');
  assert.equal(JSON.stringify({data:c.ExLog.activeData,plan:c.ExLog.plan}),before);
 });
+
+test('volume checks gate 65 → 67 → 70 independently of calendar year and existing sessions',()=>{
+ const c=fixture(),p=c.TRAINING_PLAN;
+ const totals=date=>plain(p.cycle.map(day=>c.rows(day,date).reduce((s,r)=>s+r.sets,0)));
+ const sum=date=>Object.values(p.targets(date)).reduce((a,b)=>a+b,0);
+ const shoulders={date:'2027-01-07',level:1},legs={date:'2027-01-21',level:2};
+ assert.equal(p.volumeState('2027-01-06').due,false);
+ assert.equal(p.volumeState('2027-01-07').due,true);
+ assert.equal(sum('2027-02-01'),65,'no automatic increase without recovery');
+ const before=totals('2026-12-24');
+ const frozen=plain(c.rows('Legs B',legs.date));
+ c.ExLog.activeData[legs.date]={routineSnapshots:{'Legs B':{rows:frozen}}};
+ p.config.volumeHistory=[shoulders,legs];
+ assert(p.validVolumeHistory(p.config.volumeHistory));
+ assert.deepEqual(totals('2027-01-06'),before);
+ assert.deepEqual(totals(shoulders.date),[11,11,11,12,10,12]);
+ assert.deepEqual(totals(legs.date),[11,11,12,12,10,14]);
+ assert.equal(sum(shoulders.date),67);assert.equal(sum(legs.date),70);
+ assert.equal(p.volumeState('2027-02-01').next,null);
+ assert.deepEqual(plain(c.AppFeatures.routine('Legs B',legs.date)),frozen);
+ for(const day of p.cycle){
+  const defaults=c.rows(day,'2026-12-24');
+  c.ExLog.plan[day]={config:Object.fromEntries(defaults.map(r=>[r.name,{sets:r.sets,min:r.min,max:r.max}]))};
+  for(const row of c.rows(day,legs.date)){
+   const dose=p.defaultsFor(day,legs.date)[row.name],base=defaults.find(r=>r.original===row.original);
+   assert.deepEqual([row.sets,row.min,row.max],[dose.sets,base.min,base.max]);
+   assert.equal(row.sets,p.prescription(row.name,day,legs.date).sets);
+  }
+ }
+ const raise=c.name('standing-lateral-raise-machine'),curl=c.name('lexco-masterpro-curl');
+ c.ExLog.plan['Push A'].config[raise]={sets:3,setsEdited:true};
+ c.ExLog.plan['Push B'].config[raise]={sets:5,min:13,max:16,repEdited:true};
+ assert.equal(c.rows('Push A',legs.date)[1].sets,3);
+ assert.equal(c.rows('Push B',legs.date)[1].sets,5);
+ c.ExLog.plan['Legs A'].swap={[curl]:c.name('cybex-prone-curl')};
+ assert.equal(c.rows('Legs A',legs.date)[1].sets,4);
+ c.ExLog.plan['Legs A'].swap[curl]=c.name('booty-standing-abductor');
+ assert.equal(c.rows('Legs A',legs.date)[1].sets,3);
+});
+test('delayed recovery checks and stepping back retain prior dates',()=>{
+ const p=fixture().TRAINING_PLAN;
+ const entries=[{date:'2027-01-07',level:0},{date:'2027-01-14',level:1},{date:'2027-01-28',level:2},{date:'2027-01-30',level:1}];
+ assert(p.validVolumeHistory(entries));
+ assert.equal(p.volumeState('2027-01-12',entries).next,'2027-01-14');
+ assert.equal(p.volumeState('2027-01-21',entries).next,'2027-01-28');
+ assert.equal(p.volumeState('2027-01-29',entries).total,70);
+ assert.equal(p.volumeState('2027-01-31',entries).total,67);
+ for(const bad of [null,'',{},[null],[{date:'2027-01-06',level:1}],[entries[2]],[entries[0],entries[0]],
+  [{date:'2027-02-30',level:1}],[entries[0],{date:'2027-01-08',level:1}]]){
+  assert.equal(p.validVolumeHistory(bad),false);
+ }
+});
+test('busy station suggestions use distinct catalog entries, movement and free slots',()=>{
+ const c=fixture(),g=c.GymInventory;
+ const ids=id=>plain(g.alternatives(c.name(id),new Set(),true).map(e=>e.id));
+ assert.deepEqual(ids('lexco-masterpro-curl'),['cybex-prone-curl','forward-lying-curl']);
+ assert.deepEqual(ids('booty-hip-thrust'),['smith-hip-thrust']);
+ assert.deepEqual(ids('forward-combo-adduction'),['combo-a-adduction']);
+ assert.deepEqual(ids('forward-leg-extension'),[]);
+ assert.equal(ids('cybex-arm-curl')[0],'cable-curl');
+ for(const day of c.TRAINING_PLAN.cycle){
+  const plan=c.rows(day,'2026-12-24'),present=new Set(plan.map(r=>r.name));
+  for(const row of plan){
+   const current=g.find(row.name),alts=g.alternatives(row.name,present,true);
+   if(current.id!=='forward-leg-extension')assert(alts.length>0,current.id);
+   assert(alts.length<=3);
+   for(const alt of alts){
+    assert(!present.has(alt.name));assert.equal(alt.vol.p,current.vol.p);
+    if(current.stationId)assert.notEqual(alt.stationId,current.stationId);
+   }
+  }
+ }
+});

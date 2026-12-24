@@ -47,7 +47,9 @@
     const savedDefault=date>=TRAINING_PLAN.repDate&&(TRAINING_PLAN.wasDefaultRange(original,cfg)||TRAINING_PLAN.wasDefaultRange(name,cfg));
     const followDefault=!cfg.repEdited&&(matches(d)||matches(TRAINING_PLAN.repsFor(original,date))||savedDefault);
     // A set-only change keeps the user's set count while still picking up the new reps.
+    const followSets=!cfg.setsEdited&&(!Number.isFinite(cfg.sets)||cfg.sets===d.sets);
     keys.forEach(k=>{if(Number.isFinite(cfg[k]))d[k]=cfg[k];});
+    if(followSets&&base.includes(original))d.sets+=TRAINING_PLAN.extraSet(day,original,name,date);
     if(followDefault)Object.assign(d,TRAINING_PLAN.repsFor(name,date));
     return {original,name,index,...d,...this.priority(name),baseSets:d.sets,sets:d.sets};
    }).filter(Boolean);
@@ -87,7 +89,12 @@
    for(const el of document.querySelectorAll('#edit-rows .af-edit-row')){
     const row=this.editorRows[+el.dataset.row], v=Object.fromEntries([...el.querySelectorAll('input')].map(inp=>[inp.name,inp.value===''?NaN:Number(inp.value)]));
     if(!Object.values(v).every(Number.isFinite)||!Number.isInteger(v.sets)||v.sets<1||v.sets>20||!Number.isInteger(v.min)||!Number.isInteger(v.max)||v.min<1||v.max<v.min||v.max>1000){$('#edit-error').textContent='세트는 1–20, 반복은 1–1000 범위로 입력하세요. 최대 반복은 최소 이상이어야 합니다.';return false;}
-    const cfg=config[row.original]={...(config[row.original]||{}),...v};
+    const old=config[row.original],cfg=config[row.original]={...old,...v};
+    if(v.sets!==row.baseSets)cfg.setsEdited=true;
+    else if(TRAINING_PLAN.extraSet(this.editorDay,row.original,row.name,ExLog.date)){
+     // A rep edit must not turn the current step into a permanent set override.
+     if(old?.sets!=null)cfg.sets=old.sets;else delete cfg.sets;
+    }
     if(ExLog.date>=TRAINING_PLAN.repDate&&(v.min!==row.min||v.max!==row.max))cfg.repEdited=true;
    }
    ExLog.planFor(this.editorDay).config=config;await ExLog.savePlan();
