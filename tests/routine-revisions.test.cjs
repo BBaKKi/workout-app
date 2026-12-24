@@ -340,6 +340,7 @@ test('busy station suggestions use distinct catalog entries, movement and free s
  const c=fixture(),g=c.GymInventory;
  const ids=id=>plain(g.alternatives(c.name(id),new Set(),true).map(e=>e.id));
  assert.deepEqual(ids('lexco-masterpro-curl'),['cybex-prone-curl','forward-lying-curl']);
+ assert.deepEqual(ids('arsenal-multi-row'),['cybex-eagle-nx-row','hammer-middle-row','hammer-selector-row']);
  assert.deepEqual(ids('booty-hip-thrust'),['smith-hip-thrust']);
  assert.deepEqual(ids('forward-combo-adduction'),['combo-a-adduction']);
  assert.deepEqual(ids('forward-leg-extension'),[]);
@@ -348,6 +349,7 @@ test('busy station suggestions use distinct catalog entries, movement and free s
   const plan=c.rows(day,'2026-12-24'),present=new Set(plan.map(r=>r.name));
   for(const row of plan){
    const current=g.find(row.name),alts=g.alternatives(row.name,present,true);
+   assert(g.stationFit[current.id]?.length>25,'missing station comparison for '+current.id);
    if(current.id!=='forward-leg-extension')assert(alts.length>0,current.id);
    assert(alts.length<=3);
    for(const alt of alts){
@@ -368,6 +370,7 @@ test('A/B share only the seated curl and preserve previous choices, custom sets 
  const changed=[
   ['Push A','technogym-pure-chest-press','nautilus-vertical-chest','hammer-horizontal'],
   ['Push A','cable-pushdown','paramount-triceps','cybex-triceps-arm-extension'],
+  ['Pull A','cybex-eagle-nx-row','arsenal-multi-row','hammer-middle-row'],
   ['Push B','standing-lateral-raise-machine','db-lateral','cable-lateral'],
   ['Pull B','cybex-arm-curl','db-curl','cable-curl'],
   ['Legs B','cybex-prone-curl','lexco-masterpro-curl','forward-lying-curl']

@@ -86,14 +86,15 @@
   return plan;
  }
  // Editor values saved before 12/16 still need their original ranges for comparison.
- // The first Dec 24 template shipped before the A/B equipment change. Keep its
- // prescriptions for matching saved editor defaults and already customized slots.
+ // Match saved editor defaults against the initial Dec 24 doses. The A/B
+ // split and the later row change use distinct slots in this same template.
  const firstReview=reviewRoutine(decemberItems);
  const splitEquipment={
   'Push A':{
    'technogym-pure-chest-press':['nautilus-vertical-chest',2,8,12],
    'cable-pushdown':['paramount-triceps',2,10,15]
   },
+  'Pull A':{'cybex-eagle-nx-row':['arsenal-multi-row',3,8,12]},
   'Push B':{'standing-lateral-raise-machine':['db-lateral',3,12,20]},
   'Pull B':{'cybex-arm-curl':['db-curl',2,10,15]}
  };
@@ -213,7 +214,7 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:reviewDate+'.allday.4',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:reviewDate+'.allday.5',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   volumeState,validVolumeHistory,extraSet,volumeTotals:levels,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),

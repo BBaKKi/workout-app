@@ -10,6 +10,36 @@
  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const evidenceFiles=e=>e.source.files||(e.source.file?[e.source.file]:[]);
  const types={cable:'케이블',barbell:'바벨',smith:'스미스 머신',dumbbell:'덤벨',tbar:'T바',machine:'전용 머신'};
+ // What the station contributes to this movement. The comparison sheet
+ // presents this before the alternatives, outside the set entry workflow.
+ const stationFit={
+  'hammer-incline':'윗가슴을 밀 때 좌우 손잡이가 따로 움직여 한쪽 어깨가 먼저 들리는지 확인하기 좋아요. 궤도가 불편하면 스미스에서 벤치 위치를 조절하세요.',
+  'standing-lateral-raise-machine':'측면 어깨를 쓸 때 양팔의 경로를 일정하게 맞추기 좋아요. 기구의 축과 어깨가 맞지 않으면 한 팔씩 케이블을 써 보세요.',
+  'nautilus-vertical-chest':'등을 기댄 채 가슴 높이에서 밀어요. 인클라인 다음에도 핀으로 무게를 조금씩 조절하며 어깨가 들리지 않는 범위를 찾기 좋아요.',
+  'paramount-triceps':'위팔을 패드에 댈 수 있어 어깨를 움직여 누르는 반동을 줄이기 좋아요. 팔꿈치와 축이 맞지 않으면 푸시다운을 써 보세요.',
+  'panatta-circular-lat':'팔꿈치를 옆구리로 내리는 원호에서 광배가 길어졌다 짧아지는지 확인하세요. 손목이 불편하면 회전 손잡이가 있는 Citadel도 맞춰 보세요.',
+  'arsenal-multi-row':'등 중앙을 노릴 때 그립 세 위치와 가슴 패드 각도를 조절할 수 있어요. 빈 기구도 무겁거나 팔이 먼저 지치면 핀 방식 Cybex로 가볍게 연습하세요.',
+  'cybex-eagle-nx-row':'가슴을 지지하고 핀으로 부하를 낮추기 편해요. 팔꿈치 경로를 바꿔 등 중앙을 찾고 싶을 때는 Arsenal의 다른 그립도 써 보세요.',
+  'rear-delt-fly-machine':'가슴을 지지하고 위팔을 양옆으로 보내기 편해요. 손잡이 높이가 어깨에 맞지 않으면 케이블에서 높이와 폭을 바꿔 보세요.',
+  'cybex-arm-curl':'위팔을 받쳐 몸의 반동을 줄여요. 이두 컬 기구임을 확인한 뒤 사용하고, 명판과 동작이 다르거나 축이 맞지 않으면 케이블 컬을 선택하세요.',
+  'cybex-hack':'등과 골반을 패드에 붙이고 앞허벅지로 받는 깊이를 반복하기 좋아요. 뒤꿈치가 계속 들리면 펜듈럼의 다른 궤도를 시험해 보세요.',
+  'lexco-masterpro-curl':'허벅지와 골반을 고정하고 허벅지 뒤가 길어진 자세로 시작해요. 종아리가 먼저 지치면 발목과 롤러를 확인하고 자리가 없을 때 라잉을 쓰세요.',
+  'forward-leg-extension':'허벅지 앞을 위해 고관절을 고정하고 무릎만 펴요. 등록된 다른 기구에는 같은 동작이 없어 자리가 나면 돌아오는 편이 좋아요.',
+  'combo-a-abduction':'앉아서 골반을 받치고 허벅지를 바깥으로 벌려요. 서서 할 때 균형이나 종아리가 먼저 힘들다면 다른 좌식 외전 기구가 편해요.',
+  'nautilus-nitro-overhead-press':'등받이와 핀 중량을 이용해 허리를 젖히지 않고 어깨로 밀기 좋아요. 손목과 팔꿈치가 맞지 않으면 다른 손잡이 각도를 시험하세요.',
+  'db-lateral':'팔이 올라가는 각도를 자유롭게 조절하고 케이블 대기를 줄여요. 몸을 흔들게 되면 무게를 낮추거나 지지대를 잡고 한 팔씩 해 보세요.',
+  'technogym-pure-chest-press':'두 손잡이가 따로 움직여 가슴을 밀 때 양쪽 깊이를 맞추기 좋아요. 한쪽 어깨가 들리면 가벼운 핀 방식으로 비교해 보세요.',
+  'pec-deck-fly':'팔꿈치 각도를 유지하고 가슴 앞에서 위팔을 모아 삼두로 밀어내는 동작을 줄여요. 시작 폭이 너무 넓으면 케이블로 조절하세요.',
+  'cable-overhead':'팔을 올려 삼두 장두가 길어진 위치에서 펴요. 허리를 젖혀야 하거나 어깨가 불편하면 위팔을 받치는 머신을 선택하세요.',
+  'hammer-iso-high-row':'가슴을 받치고 팔꿈치를 대각선 아래로 당겨 옆등과 등 위쪽을 함께 써요. 대안은 당기는 방향이 달라요.',
+  'cable-rear':'어깨 높이에 맞게 풀리를 조절할 수 있어요. 팔을 접거나 몸을 흔들게 되면 가슴을 받칠 수 있는 리어 델트 머신이 편해요.',
+  'gym80-pullover':'위팔 패드를 눌러 팔꿈치를 접는 동작을 줄여요. 로우에서 이두가 먼저 지치는 날에도 옆등을 연습하기 좋아요.',
+  'db-curl':'양손이 독립적으로 움직여 손목이 편한 방향을 찾기 좋아요. 팔꿈치가 계속 앞으로 나가면 위팔을 받치는 암컬이 편해요.',
+  'booty-hip-thrust':'등과 골반을 받쳐 엉덩이로 고관절을 펴는 동작에 집중하기 좋아요. 벨트와 발판이 맞지 않으면 스미스에서 거리를 조절하세요.',
+  'cybex-45-legpress':'골반과 발뒤꿈치를 붙인 채 허벅지와 둔근으로 받아요. 빈 썰매도 무겁거나 골반이 말리면 핀 방식 수평 프레스로 깊이를 맞춰 보세요.',
+  'booty-loaded-back-extension':'다리와 골반을 받쳐 고관절을 접을 때 허벅지 뒤와 엉덩이에 집중해요. 손으로도 부하를 받으니 그립이 먼저 풀리면 무게를 낮추세요.',
+  'forward-combo-adduction':'허벅지 안쪽으로 패드를 모으는 자리예요. 시작 폭이 넓어 골반이 돌아가면 다른 좌식 내전 기구에서 좁게 시작하세요.'
+ };
  // Shortlists for a busy station. Keep the direction of the movement, not just a broad
  // muscle bucket (e.g. hip abduction, leg curls and hip thrusts share one bucket).
  const preferred={
@@ -24,6 +54,7 @@
   'cable-pushdown':['paramount-triceps','cybex-triceps-arm-extension'],
   'panatta-circular-lat':['hammer-front-lat','citadel-lat-pulldown','cable-lat-station'],
   'cybex-eagle-nx-row':['hammer-middle-row','arsenal-multi-row','hammer-selector-row'],
+  'arsenal-multi-row':['cybex-eagle-nx-row','hammer-middle-row','hammer-selector-row'],
   'rear-delt-fly-machine':['cable-rear','cable-facepull'],
   'cybex-arm-curl':['cable-curl','db-curl','db-hammer'],
   'cybex-hack':['movement-pendulum','newtech-hack-press','rogers-power-squat'],
@@ -54,7 +85,7 @@
   return short?list.slice(0,3):list;
  }
  window.GymInventory={entries:available,available,confirmed,reported,accessories,stations:window.ALLDAY_STATIONS,labels,types,catalog:'allday-gamil',
-  alternatives,
+  alternatives,stationFit,
   evidenceFiles,
   library(){return available;},
   find(name){return available.find(e=>e.name===name);},

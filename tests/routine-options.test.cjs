@@ -45,12 +45,13 @@ const server=http.createServer((q,r)=>{
   await swap();await choose('booty-hip-thrust');assert.match(await active(),/Booty Builder 힙 쓰러스트/);
   await p.locator('#focus-exercise').selectOption('3');assert.match(await active(),/LEXCO MASTERPRO 시티드 레그컬/);
   const guide=p.locator('.af-current .form-guide');
-  await guide.locator('summary').click();assert.match(await guide.innerText(),/좌석 아래/);
+  assert(await guide.locator('.form-practice').isVisible());assert.match(await guide.innerText(),/좌석 아래/);
   assert.match(await guide.locator('.form-fix').innerText(),/종아리/);
+  await guide.locator('summary').click();assert(await p.locator('.af-current .workout-cues').isVisible());
   await swap();await choose('forward-lying-curl');
   assert.match(await active(),/FORWARD 라잉 레그컬/);
-  assert(!(await guide.evaluate(el=>el.open)));
-  await guide.locator('summary').click();assert.match(await guide.innerText(),/엎드/);
+  assert(await guide.evaluate(el=>el.open));
+  assert.match(await guide.innerText(),/엎드/);
   assert.doesNotMatch(await guide.innerText(),/좌석 아래/);
   await guide.locator('summary').click();
   await click('.af-current .ex-log-add-btn');await p.locator('.af-current .wl-kg-input').fill('15');
@@ -90,6 +91,22 @@ const server=http.createServer((q,r)=>{
    }
    await noOverflow();
   }
+  await date('2027-01-31');await p.evaluate(()=>ExLog.switchDay('Pull A'));
+  await p.locator('#focus-exercise').selectOption('1');
+  assert.match(await active(),/Arsenal/);
+  assert.match(await guide.innerText(),/등 중앙/);
+  assert.match(await guide.locator('.form-illustration').getAttribute('href'),/myarsenalstrength.*multi-row/);
+  assert.doesNotMatch(await guide.locator('.form-illustration').innerText(),/PDF/);
+  await swap();await noOverflow();
+  assert.match(await p.locator('#station-fit').textContent(),/그립.*가슴 패드/);
+  assert.equal(await p.locator('#station-list .station-focus:visible').count(),3);
+  assert.match(await p.locator('[data-station="cybex-eagle-nx-row"] .station-focus').innerText(),/몸 옆/);
+  await choose('cybex-eagle-nx-row');assert.match(await active(),/EAGLE NX/);
+  assert.match(await guide.innerText(),/동작 그림 17쪽/);
+  assert(await guide.locator('.form-practice').isVisible());
+  assert.match(await p.locator('.af-current .tag.t-s').innerText(),/3×8–12/);
+  await swap();assert.match(await p.locator('#station-list button:first-child').textContent(),/원래 기구.*Arsenal/);
+  await choose('arsenal-multi-row');assert.match(await active(),/Arsenal/);
   await noOverflow();assert.deepEqual(errors,[]);
   console.log('PASS: recovery decisions, reload, backup, frozen dates, rotation, alternative history and deferred exercises at phone width');
  }finally{await browser.close();server.close();}
