@@ -33,8 +33,10 @@
   // A date-only swap should be reversible even when it changed the pulling angle.
   const back=original&&!excluded.has(original)&&GymInventory.find(original);
   const list=candidates.filter(e=>e!==back).map(e=>({e,previous:ExLog.prevSession(e.name)}));
-  // Prefer an untried or less recently used compatible option. Never change the plan silently.
-  list.sort((a,b)=>(a.previous?.date||'').localeCompare(b.previous?.date||''));
+  // Keep the closest upper-arm position first for extensions, even if it was used recently.
+  if(GymInventory.find(row.name)?.movementPattern!=='삼두 신전'){
+   list.sort((a,b)=>(a.previous?.date||'').localeCompare(b.previous?.date||''));
+  }
   if(back)list.unshift({e:back,previous:ExLog.prevSession(back.name),restore:true});
   return list;
  }

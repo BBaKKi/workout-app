@@ -16,7 +16,7 @@
   'hammer-incline':'윗가슴을 밀 때 좌우 손잡이가 따로 움직여 한쪽 어깨가 먼저 들리는지 확인하기 좋아요. 궤도가 불편하면 스미스에서 벤치 위치를 조절하세요.',
   'standing-lateral-raise-machine':'측면 어깨를 쓸 때 양팔의 경로를 일정하게 맞추기 좋아요. 기구의 축과 어깨가 맞지 않으면 한 팔씩 케이블을 써 보세요.',
   'nautilus-vertical-chest':'등을 기댄 채 가슴 높이에서 밀어요. 인클라인 다음에도 핀으로 무게를 조금씩 조절하며 어깨가 들리지 않는 범위를 찾기 좋아요.',
-  'paramount-triceps':'위팔을 패드에 댈 수 있어 어깨를 움직여 누르는 반동을 줄이기 좋아요. 팔꿈치와 축이 맞지 않으면 푸시다운을 써 보세요.',
+  'paramount-triceps':'등을 기대고 굽은 바를 머리 뒤에서 머리 위로 올려요. 같은 팔 위치를 원하면 케이블 오버헤드, 팔을 올리기 불편하면 Cybex 일반형이나 푸시다운을 선택하세요.',
   'panatta-circular-lat':'팔꿈치를 옆구리로 내리는 원호에서 광배가 길어졌다 짧아지는지 확인하세요. 손목이 불편하면 회전 손잡이가 있는 Citadel도 맞춰 보세요.',
   'arsenal-multi-row':'두 갈래 중 바깥 위 사선 그립을 잡고 가슴 패드에 기대세요. 위팔을 45–60° 벌려 몸 옆까지 당겨요. 빈 기구도 무거우면 핀 방식 Cybex로 낮춰 연습하세요.',
   'cybex-eagle-nx-row':'가슴을 지지하고 핀으로 부하를 낮추기 편해요. 팔꿈치 경로를 바꿔 등 중앙을 찾고 싶을 때는 Arsenal의 다른 그립도 써 보세요.',
@@ -30,7 +30,9 @@
   'db-lateral':'팔이 올라가는 각도를 자유롭게 조절하고 케이블 대기를 줄여요. 몸을 흔들게 되면 무게를 낮추거나 지지대를 잡고 한 팔씩 해 보세요.',
   'technogym-pure-chest-press':'두 손잡이가 따로 움직여 가슴을 밀 때 양쪽 깊이를 맞추기 좋아요. 한쪽 어깨가 들리면 가벼운 핀 방식으로 비교해 보세요.',
   'pec-deck-fly':'팔꿈치 각도를 유지하고 가슴 앞에서 위팔을 모아 삼두로 밀어내는 동작을 줄여요. 시작 폭이 너무 넓으면 케이블로 조절하세요.',
-  'cable-overhead':'팔을 올려 삼두 장두가 길어진 위치에서 펴요. 허리를 젖혀야 하거나 어깨가 불편하면 위팔을 받치는 머신을 선택하세요.',
+  'cable-overhead':'위팔을 귀 옆에 두고 로프를 머리 위로 뻗어요. Paramount에서도 같은 자세로 등을 기대고 할 수 있어요. 팔을 올리기 불편하면 Cybex 일반형을 선택하세요.',
+  'cable-pushdown':'위팔을 옆구리에 두고 손잡이를 허벅지 쪽으로 눌러요. 케이블이 사용 중이면 팔을 받치고 아래로 미는 Cybex 일반형을 먼저 확인하세요.',
+  'cybex-triceps-arm-extension':'일반형은 앞쪽에 팔을 받치고 아래로 밀어요. 팔을 올리지 않고 하려면 케이블 푸시다운을, 머리 위로 펴려면 Paramount를 고르세요.',
   'hammer-iso-high-row':'가슴을 받치고 팔꿈치를 대각선 아래로 당겨 옆등과 등 위쪽을 함께 써요. 대안은 당기는 방향이 달라요.',
   'cable-rear':'어깨 높이에 맞게 풀리를 조절할 수 있어요. 팔을 접거나 몸을 흔들게 되면 가슴을 받칠 수 있는 리어 델트 머신이 편해요.',
   'gym80-pullover':'위팔 패드를 눌러 팔꿈치를 접는 동작을 줄여요. 로우에서 이두가 먼저 지치는 날에도 옆등을 연습하기 좋아요.',
@@ -44,14 +46,15 @@
  // muscle bucket (e.g. hip abduction, leg curls and hip thrusts share one bucket).
  const preferred={
   'nautilus-vertical-chest':['hammer-horizontal','technogym-pure-chest-press','smith-bench'],
-  'paramount-triceps':['cybex-triceps-arm-extension','cable-pushdown'],
+  'paramount-triceps':['cable-overhead','cybex-triceps-arm-extension','cable-pushdown'],
+  'cybex-triceps-arm-extension':['cable-pushdown','paramount-triceps','cable-overhead'],
   'db-lateral':['standing-lateral-raise-machine','cable-lateral'],
   'db-curl':['cybex-arm-curl','cable-curl'],
   'cybex-prone-curl':['forward-lying-curl','lexco-masterpro-curl'],
   'hammer-incline':['smith-incline','barbell-incline'],
   'standing-lateral-raise-machine':['cable-lateral','db-lateral'],
   'technogym-pure-chest-press':['hammer-horizontal','nautilus-vertical-chest','smith-bench'],
-  'cable-pushdown':['paramount-triceps','cybex-triceps-arm-extension'],
+  'cable-pushdown':['cybex-triceps-arm-extension','paramount-triceps'],
   'panatta-circular-lat':['hammer-front-lat','citadel-lat-pulldown','cable-lat-station'],
   'cybex-eagle-nx-row':['hammer-middle-row','arsenal-multi-row','hammer-selector-row'],
   'arsenal-multi-row':['cybex-eagle-nx-row','hammer-middle-row','hammer-selector-row'],
@@ -62,7 +65,7 @@
   'combo-a-abduction':['booty-standing-abductor','lexco-link-abductor','forward-combo-abduction'],
   'nautilus-nitro-overhead-press':['legend-shoulder-press','telju-shoulder-press','smith-shoulder'],
   'pec-deck-fly':['gymleco-incline-fly','cable-fly','decline-chest-fly'],
-  'cable-overhead':['cybex-triceps-arm-extension','paramount-triceps'],
+  'cable-overhead':['paramount-triceps','cybex-triceps-arm-extension'],
   'hammer-iso-high-row':['hammer-front-lat','hammer-iso-dy-row','watson-low-row'],
   'cable-rear':['rear-delt-fly-machine'],
   'gym80-pullover':['cable-straight-arm'],
@@ -80,12 +83,22 @@
    if(e===from||excluded.has(e.name)||e.archived||e.vol.p!==from.vol.p)return false;
    if(short&&from.stationId&&from.stationId===e.stationId)return false;
    if(short&&e.id==='barbell-deadlift')return false;
+   // A dip is a press, not a like-for-like replacement for an elbow extension.
+   if(short&&ids.length&&from.movementPattern==='삼두 신전')return ids.includes(e.id);
    return pattern(e)===pattern(from)||ids.includes(e.id);
   }).sort((a,b)=>rank(a)-rank(b));
   return short?list.slice(0,3):list;
  }
  window.GymInventory={entries:available,available,confirmed,reported,accessories,stations:window.ALLDAY_STATIONS,labels,types,catalog:'allday-gamil',
   alternatives,stationFit,
+  // A visible title may change with better equipment identification. Records always use the original key.
+  cardName(node){
+   const label=node?.matches('.ex-nm')?node:node?.querySelector('.ex-nm');
+   return label?.dataset.recordName||label?.textContent.trim()||'';
+  },
+  matches(e,q){
+   return !q||[e.name,e.displayName,e.searchTerms,e.mus,...(e.aka||[])].some(s=>s?.toLowerCase().includes(q));
+  },
   evidenceFiles,
   library(){return available;},
   find(name){return available.find(e=>e.name===name);},

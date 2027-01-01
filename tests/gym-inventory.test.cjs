@@ -73,18 +73,22 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   const reported=await a.evaluate(()=>GymInventory.reported.map(e=>({id:e.id,status:e.status,files:GymInventory.evidenceFiles(e),source:GymInventory.sourceHTML(e),badge:GymInventory.badge(e),pattern:_movePat(e.name),muscle:e.vol.p,small:LibApp.matchesCategory(e,'small')})));
   assert.deepEqual(reported.map(e=>[e.id,e.pattern,e.muscle,e.small]),[['pec-deck-fly','플라이','가슴',false],['rear-delt-fly-machine','어깨 수평 외전','후면삼각',true],['standing-lateral-raise-machine','어깨 외전','측면삼각',true],['cybex-triceps-arm-extension','삼두 신전','삼두',true],['gymleco-incline-fly','플라이','가슴',false]]);
   reported.forEach(e=>{assert.equal(e.status,'reported');assert.deepEqual(e.files,[]);assert(e.source.includes('사용자 보유 확인'));assert(!e.badge.includes('사진 확인'));});
-  for(const [query,id]of [['펙덱 플라이 머신','pec-deck-fly'],['리어 플로이드','rear-delt-fly-machine'],['스탠딩 레터럴 레이즈','standing-lateral-raise-machine'],['사레레 머신','standing-lateral-raise-machine'],['Cybex arm extension','cybex-triceps-arm-extension'],['짐레코 인클라인 플라이','gymleco-incline-fly'],['Gymleco incline pec fly','gymleco-incline-fly']]){
+  for(const [query,id]of [['펙덱 플라이 머신','pec-deck-fly'],['리어 플로이드','rear-delt-fly-machine'],['스탠딩 레터럴 레이즈','standing-lateral-raise-machine'],['사레레 머신','standing-lateral-raise-machine'],['Cybex arm extension','cybex-triceps-arm-extension'],['일반 트라이셉스 익스텐션','cybex-triceps-arm-extension'],['Paramount 오버헤드','paramount-triceps'],['케이블 푸시다운','cable-pushdown'],['짐레코 인클라인 플라이','gymleco-incline-fly'],['Gymleco incline pec fly','gymleco-incline-fly']]){
     await a.evaluate(query=>{GymInventory.select();LibApp.q=query;LibApp.render();},query);
     assert.deepEqual(await a.evaluate(()=>LibApp._items.map(e=>e.id)),[id]);
   }
   assert.deepEqual(await a.evaluate(()=>{const e=GymInventory.find('올데이 감일 · 케이블 랫 풀다운');return [e.brand,e.source.file,e.stationId||null];}),['브랜드 미확인','IMG_5842.JPEG',null]);
   await a.evaluate(()=>{GymInventory.select();LibApp.q='암 익스텐션 머신';LibApp.render();});
   assert.deepEqual(await a.evaluate(()=>LibApp._items.map(e=>e.id).sort()),['cybex-triceps-arm-extension','paramount-triceps']);
+  for(const spelling of ['오버헤드 익스텐션','오버해드 익스텐션']){
+    await a.evaluate(q=>{LibApp.q=q;LibApp.render();},spelling);
+    assert.deepEqual(await a.evaluate(()=>LibApp._items.map(e=>e.id).sort()),['cable-overhead','paramount-triceps']);
+  }
   // A shared search phrase must not make either extension inherit the other machine's last weight.
-  const armNames=await a.evaluate(()=>['cybex-triceps-arm-extension','paramount-triceps','cybex-arm-curl'].map(id=>GymInventory.available.find(e=>e.id===id).name));
-  const armPage=await page({'wl_v2:2026-11':{'2026-11-03':{day:'Push A',exercises:armNames.map((name,i)=>({name,sets:[{weight:[12,24,36][i],reps:10}]}))}}});
+  const armNames=await a.evaluate(()=>['cybex-triceps-arm-extension','paramount-triceps','cybex-arm-curl','cable-pushdown','cable-overhead'].map(id=>GymInventory.available.find(e=>e.id===id).name));
+  const armPage=await page({'wl_v2:2026-11':{'2026-11-03':{day:'Push A',exercises:armNames.map((name,i)=>({name,sets:[{weight:[12,24,36,22,17][i],reps:10}]}))}}});
   const armHistory=await armPage.evaluate(names=>names.map(n=>ExLog.prevSession(n)?.sets.map(s=>s.weight)),armNames);
-  assert.deepEqual(armHistory,[[12],[24],[36]]);
+  assert.deepEqual(armHistory,[[12],[24],[36],[22],[17]]);
   await armPage.context().close();
   assert.deepEqual(added.row,{name:'올데이 감일 · Newtech 케이블 시티드 로우',files:['IMG_5855.JPEG','IMG_5855(1).jpeg','IMG_5860.jpeg']});
   assert.deepEqual(added.bench,{name:'올데이 감일 · Hammer ISO 호라이즌털 벤치프레스',files:['IMG_5805.JPEG','IMG_5865.jpeg']});

@@ -30,19 +30,20 @@
    this.renderedDate=ExLog.date;
    document.querySelectorAll('.day-panel').forEach(panel=>{
     const day=ExLog.panelDayOf(panel),rows=AppFeatures.routine(day),list=panel.querySelector('.ex-list');if(!list)return;
-    const map=new Map([...list.querySelectorAll('.ex-wrap')].map(w=>[w.querySelector('.ex-nm')?.textContent.trim(),w]));
+    const map=new Map([...list.querySelectorAll('.ex-wrap')].map(w=>[GymInventory.cardName(w),w]));
     const wanted=new Set(rows.map(r=>r.name));map.forEach((w,n)=>{if(!wanted.has(n))w.remove();});
     rows.forEach(r=>{let w=map.get(r.name);if(!w){w=ExLog.buildCardEl(r.name);list.appendChild(w);}w.style.display='';w.dataset.original=r.original;w.dataset.cname=r.name;});
+    ExLog.renderPreparation(panel,day,rows);
     AppFeatures.sort(panel);
    });
    augmentCards();this.decorateEquipment();
   },
   chooseSwap(btn,name){
    const wrap=btn.closest('.ex-wrap'),panel=btn.closest('.day-panel');if(!wrap||!panel)return;
-   const day=ExLog.panelDayOf(panel),old=wrap.querySelector('.ex-nm').textContent.trim(),row=AppFeatures.routine(day).find(r=>r.name===old);
+   const day=ExLog.panelDayOf(panel),old=GymInventory.cardName(wrap),row=AppFeatures.routine(day).find(r=>r.name===old);
    if(!row||old===name)return;
    this.swap={date:ExLog.date,day,old,name,original:row.original};
-   $('#swap-title').textContent=old+' → '+name;
+   $('#swap-title').textContent=_variantLbl(old)+' → '+_variantLbl(name);
    $('#swap-date').textContent=ExLog.date+'에만 교체할지, 앞으로 쓸 루틴도 바꿀지 선택하세요. 기록은 실제 운동명별로 보관합니다.';
    $('#swap-error').textContent='';$('#swap-scope').showModal();
   },

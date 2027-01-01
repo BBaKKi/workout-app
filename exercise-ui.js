@@ -138,7 +138,7 @@ function libLookup(){
 }
 function augmentCards(){
   document.querySelectorAll('details.ex-card').forEach(card=>{
-    const name=card.querySelector('.ex-nm')?.textContent.trim(),det=card.querySelector('.ex-detail');
+    const name=GymInventory.cardName(card),det=card.querySelector('.ex-detail');
     const e=libLookup()[name];if(!e||!det)return;
     const tag=card.querySelector('.tag.t-m');if(tag)tag.textContent=e.mus||'';
     if(det.querySelector('.exercise-coaching'))return;
@@ -165,7 +165,7 @@ const LibApp={
     const note=document.getElementById('lib-category-note');if(note)note.hidden=this.cat!=='small';
     const q=this.q.trim().toLowerCase();
     const COL={push:'#D85A30',pull:'#185FA5',legs:'#27500A',core:'#888',small:'#BA7517'};
-    const items=InterfaceTools.filterExercises(lib.filter(e=>this.matchesCategory(e,this.cat)&&(!q||(e.searchTerms||'').toLowerCase().includes(q)||(e.displayName||'').toLowerCase().includes(q)||e.name.toLowerCase().indexOf(q)>=0||(e.mus||'').toLowerCase().indexOf(q)>=0||(e.aka||[]).some(a=>a.toLowerCase().indexOf(q)>=0))));
+    const items=InterfaceTools.filterExercises(lib.filter(e=>this.matchesCategory(e,this.cat)&&GymInventory.matches(e,q)));
     this._items=items;
     if(!items.length){box.innerHTML='<div class="lib-empty">선택한 부위·기구·검색 조건에 맞는 운동이 없습니다.<br><button type="button" onclick="GymInventory.select()">전체 운동 보기</button></div>';return;}
     // Detailed guidance is built only when an exercise is opened.

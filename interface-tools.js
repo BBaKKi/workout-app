@@ -35,7 +35,7 @@
     },
     chooseRemove(btn) {
       const wrap = btn.closest('.ex-wrap'), panel = btn.closest('.day-panel');
-      const name = wrap?.querySelector('.ex-nm')?.textContent.trim();
+      const name = GymInventory.cardName(wrap);
       if (!panel || !name) return;
       const day = ExLog.panelDayOf(panel), row = AppFeatures.routine(day).find(r => r.name === name);
       if (!row) return;
@@ -44,7 +44,7 @@
     },
     openChange() {
       const c = this.change;
-      $('#routine-change-title').textContent = c.name;
+      $('#routine-change-title').textContent = _variantLbl(c.name);
       $('#routine-change-note').textContent = c.date + (c.action === 'add' ? '에 운동을 추가해요. 적용 범위를 선택하세요.' : '의 운동을 건너뛰어요. 이미 입력한 기록은 보존됩니다.');
       $('#routine-change-today').textContent = c.action === 'add' ? '오늘 계획에만 추가' : '오늘만 건너뛰기';
       $('#routine-change-permanent').textContent = c.action === 'add' ? '앞으로의 루틴에도 추가' : '앞으로의 루틴에서도 제외';

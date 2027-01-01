@@ -7,10 +7,18 @@ const ExLog={
       panel.querySelector('.hbadge').textContent=day;
       panel.querySelector('.hbadge').style.background=DAY_COLORS_EL[day];
       panel.querySelector('.hinfo').textContent=TRAINING_PLAN.mode==='current'?TRAINING_PLAN.focus[day]+' · 복합 2–3분 / 고립 1–2분 휴식':'기존 편집 루틴 · 컨디션에 맞춰 진행';
-      const prep=panel.querySelector('.wu-card');if(prep){prep.querySelector('summary').textContent=/^Legs/.test(day)?'하체 준비 · 종아리·그립 체크':'어깨 움직임 준비 · 주 2–3회';prep.querySelector('.info-body').innerHTML=TRAINING_PLAN.preparation(day).map(([title,body])=>'<p><b>'+_esc(title)+'</b><br>'+_esc(body)+'</p>').join('');}
+      this.renderPreparation(panel,day,AppFeatures.routine(day));
     });
     const select=document.getElementById('routine-profile');if(select)select.value=TRAINING_PLAN.mode;
     this.renderRoutineUI();
+  },
+  renderPreparation(panel,day,rows){
+    const prep=panel.querySelector('.wu-card');if(!prep)return;
+    const key=JSON.stringify(rows.map(r=>r.name));
+    if(prep.dataset.routine===key)return;
+    prep.dataset.routine=key;
+    prep.querySelector('summary').textContent=/^Legs/.test(day)?'하체 준비 · 종아리·그립 체크':'어깨 움직임 준비 · 주 2–3회';
+    prep.querySelector('.info-body').innerHTML=TRAINING_PLAN.preparation(day,rows).map(([title,body])=>'<p><b>'+_esc(title)+'</b><br>'+_esc(body)+'</p>').join('');
   },
   renderRoutineUI(){
     const badge=document.getElementById('log-day-badge');
@@ -26,7 +34,7 @@ const ExLog={
     }
     document.querySelectorAll('.day-sel label').forEach(l=>l.setAttribute('aria-pressed',String(document.getElementById(l.htmlFor).checked)));
     document.querySelectorAll('.day-panel .ex-wrap').forEach(w=>{
-      const nm=(w.querySelector('.ex-nm')?.textContent||'').trim(),day=this.panelDayOf(w.closest('.day-panel')),p=this.prescription(nm,day);
+      const nm=GymInventory.cardName(w),day=this.panelDayOf(w.closest('.day-panel')),p=this.prescription(nm,day);
       const tag=w.querySelector('.tag.t-s');if(!tag||!p)return;
       const type=this.loadTypeOf(nm),unit=type==='time'?'초':type==='distance'?'m':'';
       tag.textContent='본세트 '+p.sets+'×'+p.min+(p.max===p.min?'':'–'+p.max)+unit;
@@ -257,16 +265,16 @@ const ExLog={
   async savePlan(){await window.storage.set(TRAINING_PLAN.storageKey,JSON.stringify(this.plan));},
   planFor(day){if(!this.plan[day])this.plan[day]={add:[],rm:[]};return this.plan[day];},
   libByName(name){const inventory=GymInventory.find(name);if(inventory)return inventory;const L=window.EXERCISE_LIBRARY||[];return L.find(e=>e.name===name)||L.find(e=>(e.aka||[]).includes(name));},
-  _tagBtn(n){return '<button class="wl-picker-tag" onclick="ExLog.addEx(\''+_escJs(n)+'\',this)">'+_esc(n)+'</button>';},
+  _tagBtn(n){return '<button class="wl-picker-tag" onclick="ExLog.addEx(\''+_escJs(n)+'\',this)">'+_esc(_variantLbl(n))+'</button>';},
 
   dbCardInner(e,name){
     const rawName=name||(e&&e.name)||'';
-    // Keep exact textContent: existing records are keyed by the full exercise name.
+    // Preserve the stored key even when the visible equipment name has been clarified.
     const short=e?.displayName&&rawName.endsWith(' · '+e.displayName)?e.displayName:null;
-    const nm=short?'<span class="ex-location">'+_esc(rawName.slice(0,-short.length))+'</span><span class="ex-title">'+_esc(short)+'</span>':_esc(rawName);
+    const nm=short?'<span class="ex-location">'+_esc(rawName.slice(0,-short.length))+'</span><span class="ex-title">'+_esc(short)+'</span>':_esc(e?.name===rawName&&e.displayName||rawName);
     const tags=e?'<span class="tag t-s">'+_esc(e.sets||'')+'</span><span class="tag t-m">'+_esc(e.mus||'')+'</span>':'';
     const help=e?'':'<div class="exercise-coaching coach-unknown">직접 입력한 운동에는 등록된 수행 안내가 없어요.</div>';
-    return '<details class="ex-card"><summary><div class="ex-info"><div class="ex-nm">'+nm+'</div><div class="ex-meta">'+tags+'</div></div><span class="chev">▾</span></summary><div class="ex-detail">'+help+'</div></details>';
+    return '<details class="ex-card"><summary><div class="ex-info"><div class="ex-nm" data-record-name="'+_esc(rawName)+'">'+nm+'</div><div class="ex-meta">'+tags+'</div></div><span class="chev">▾</span></summary><div class="ex-detail">'+help+'</div></details>';
   },
   _addDelBtn(card,name){
     const sm=card.querySelector('summary');if(!sm||card.querySelector('.ex-del-btn'))return;
@@ -305,7 +313,7 @@ const ExLog={
   toggleSwap(btn){
     const card=btn.closest('details.ex-card');if(!card)return;
     const det=card.querySelector('.ex-detail');if(!det)return;
-    const name=(card.querySelector('.ex-nm')?.textContent||'').trim();
+    const name=GymInventory.cardName(card);
     let panel=det.querySelector('.ex-swap');
     if(panel&&panel.classList.contains('open')){panel.classList.remove('open');panel.innerHTML='';return;}
     if(!panel){panel=document.createElement('div');panel.className='ex-swap';det.insertBefore(panel,det.firstChild);}
@@ -314,7 +322,7 @@ const ExLog={
     const options=GymInventory.alternatives(name,excluded);
     card.open=true;
     panel.innerHTML='<div class="ex-swap-hd">'+(options.length?'교체할 운동과 적용 기간을 선택하세요.':'같은 동작의 다른 기구가 없어요. 다른 운동을 먼저 진행해 보세요.')+'</div>'+
-      options.map(e=>'<div class="ex-swap-row"><span class="ex-swap-nm">'+_esc(e.name)+'<span class="ex-swap-tag">'+_esc(e.movementPattern)+'</span></span><button type="button" class="ex-swap-pick">교체</button></div>').join('');
+      options.map(e=>'<div class="ex-swap-row"><span class="ex-swap-nm">'+_esc(e.displayName||e.name)+'<span class="ex-swap-tag">'+_esc(e.movementPattern)+'</span></span><button type="button" class="ex-swap-pick">교체</button></div>').join('');
     panel.querySelectorAll('.ex-swap-pick').forEach((b,i)=>b.onclick=()=>this.swapEx(b,options[i].name));
     panel.classList.add('open');
   },
@@ -330,7 +338,7 @@ const ExLog={
   },
   buildCardEl(name){
     const wrap=document.createElement('div');wrap.className='ex-wrap custom-ex';wrap.dataset.cname=name;
-    const match=[...document.querySelectorAll('.day-panel .ex-wrap:not(.custom-ex) .ex-nm')].find(el=>el.textContent.trim()===name);
+    const match=[...document.querySelectorAll('.day-panel .ex-wrap:not(.custom-ex) .ex-nm')].find(el=>GymInventory.cardName(el)===name);
     let card;
     if(match){
       card=match.closest('details.ex-card').cloneNode(true);
@@ -371,7 +379,7 @@ const ExLog={
       const list=panel.querySelector('.ex-list');if(!list)return;
       const dpc=[...panel.classList].find(c=>/^dp[1-6]$/.test(c));const nd=dpc?+dpc.slice(2):0;if(!nd)return;
       const cat=EL_GROUP(this.PANEL_DAY[nd-1]||'Push A'); // 패널 순서가 바뀌어도 따라오도록 PANEL_DAY 기준
-      const present=new Set([...list.querySelectorAll('.ex-wrap')].map(w=>(w.dataset.cname||w.dataset.swapto||w.querySelector('.ex-nm')?.textContent||'').trim()));
+      const present=new Set([...list.querySelectorAll('.ex-wrap')].map(w=>(w.dataset.cname||w.dataset.swapto||GymInventory.cardName(w)).trim()));
       const gaps=RECO_CAT[cat].filter(m=>(vol[m]||0)<(RECO_TARGET[m]||10)).sort((a,b)=>(vol[a]||0)-(vol[b]||0));
       const recos=[];
       gaps.forEach(m=>{
@@ -388,7 +396,7 @@ const ExLog={
   },
   removeEx(btn){
     const wrap=btn.closest('.ex-wrap');const panel=btn.closest('.day-panel');if(!wrap||!panel)return;
-    const name=(wrap.querySelector('.ex-nm')?.textContent||wrap.dataset.cname||'').trim();
+    const name=GymInventory.cardName(wrap)||wrap.dataset.cname||'';
     const p=this.planFor(this.panelDayOf(panel));
     if(wrap.classList.contains('custom-ex')){
       p.add=(p.add||[]).filter(n=>n!==name);
@@ -417,7 +425,7 @@ const ExLog={
       const list=panel.querySelector('.ex-list');if(!list)return;
       const day=this.panelDayOf(panel);
       const want=EL_DAY_EX[day];if(!want||!want.length)return;
-      const nameOf=w=>(w.dataset.swapto||w.dataset.cname||w.querySelector('.ex-nm')?.textContent||'').trim();
+      const nameOf=w=>(w.dataset.swapto||w.dataset.cname||GymInventory.cardName(w)).trim();
       const have=new Map();
       [...list.querySelectorAll('.ex-wrap')].forEach(w=>{const n=nameOf(w);if(n&&!have.has(n))have.set(n,w);});
       want.forEach(n=>{
@@ -600,7 +608,7 @@ const ExLog={
     const idx=this.PANEL_DAY.indexOf(day);
     const panel=idx>=0?document.querySelector('.day-panel.dp'+(idx+1)):null;
     if(!panel||day==='REST'){el.style.display='none';el.innerHTML='';return;}
-    const names=[...new Set([...panel.querySelectorAll('.ex-wrap .ex-nm')].map(x=>x.textContent.trim()))];
+    const names=[...new Set([...panel.querySelectorAll('.ex-wrap .ex-nm')].map(x=>GymInventory.cardName(x)))];
     const s=this.activeSession();
     const logged=new Set((s.exercises||[]).filter(e=>(e.sets||[]).some(_isWorkSet)).map(e=>this.canon(e.name)));
     const chal=[],fill=[];
@@ -630,7 +638,7 @@ const ExLog={
     const idx=this.PANEL_DAY.indexOf(day);if(idx<0)return;
     const radio=document.getElementById('d'+(idx+1));if(radio)radio.checked=true;
     const panel=document.querySelector('.day-panel.dp'+(idx+1));if(!panel)return;
-    const wrap=[...panel.querySelectorAll('.ex-wrap')].find(w=>(w.querySelector('.ex-nm')?.textContent.trim())===name);
+    const wrap=[...panel.querySelectorAll('.ex-wrap')].find(w=>GymInventory.cardName(w)===name);
     if(!wrap)return;
     if(AppFeatures.focus){AppFeatures.selected[day]=name;AppFeatures.focusDate=day+'|'+this.date;AppFeatures.renderFocus();}
     const det=wrap.querySelector('details');if(det)det.open=true;
@@ -677,7 +685,7 @@ const ExLog={
   injectLogs(){
     document.querySelectorAll('details.ex-card').forEach(card=>{
       const det=card.querySelector('.ex-detail');
-      const nm=card.querySelector('.ex-nm')?.textContent?.trim();
+      const nm=GymInventory.cardName(card);
       if(!det||!nm||det.querySelector('.ex-log'))return;
       const log=document.createElement('div');
       log.className='ex-log';log.dataset.exname=nm;
@@ -791,9 +799,9 @@ const ExLog={
     picker.style.display='block';
     this._fillPicker(picker,tagId,'');
   },
-  _shownNames(panel){const set=new Set();panel.querySelectorAll('.ex-wrap').forEach(w=>{if(w.style.display!=='none'){const n=w.querySelector('.ex-nm');if(n)set.add(n.textContent.trim());}});return set;},
-  _hiddenStaticNames(panel){const arr=[];panel.querySelectorAll('.ex-wrap:not(.custom-ex)').forEach(w=>{if(w.style.display==='none'){const n=w.querySelector('.ex-nm');if(n)arr.push(n.textContent.trim());}});return arr;},
-  _tagRestoreBtn(n){return '<button class="wl-picker-tag wl-picker-restore" onclick="ExLog.addEx(\''+_escJs(n)+'\',this)" title="지웠던 기본 운동 복구">'+_esc(n)+'</button>';},
+  _shownNames(panel){const set=new Set();panel.querySelectorAll('.ex-wrap').forEach(w=>{if(w.style.display!=='none'){const n=GymInventory.cardName(w);if(n)set.add(n);}});return set;},
+  _hiddenStaticNames(panel){const arr=[];panel.querySelectorAll('.ex-wrap:not(.custom-ex)').forEach(w=>{if(w.style.display==='none'){const n=GymInventory.cardName(w);if(n)arr.push(n);}});return arr;},
+  _tagRestoreBtn(n){return '<button class="wl-picker-tag wl-picker-restore" onclick="ExLog.addEx(\''+_escJs(n)+'\',this)" title="지웠던 기본 운동 복구">'+_esc(_variantLbl(n))+'</button>';},
   _fillPicker(picker,tagId,q){
     const el=picker.querySelector('#'+tagId);if(!el)return;
     const panel=picker.closest('.day-panel');const day=picker.dataset.day;
@@ -806,7 +814,7 @@ const ExLog={
     const restoreHtml=hidden.map(n=>this._tagRestoreBtn(n)).join('');
     let list;
     if(!q)list=L.filter(e=>cats.includes(e.cat)&&!shown.has(e.name)&&!hiddenSet.has(e.name));
-    else list=L.filter(e=>!shown.has(e.name)&&!hiddenSet.has(e.name)&&(e.name.toLowerCase().includes(q)||(e.mus||'').toLowerCase().includes(q)||(e.aka||[]).some(a=>a.toLowerCase().includes(q))));
+    else list=L.filter(e=>!shown.has(e.name)&&!hiddenSet.has(e.name)&&GymInventory.matches(e,q));
     const libHtml=list.map(e=>this._tagBtn(e.name)).join('');
     el.innerHTML=(restoreHtml+libHtml)||'<span class="wl-picker-empty">'+(q?'결과 없음':'추가할 종목이 없습니다')+'</span>';
   },
@@ -819,7 +827,7 @@ const ExLog={
     const p=this.planFor(this.panelDayOf(panel));
     const s=this.session();if(!s.exercises.find(e=>e.name===name)){s.exercises.push({name,sets:[]});this.setSession(s);}
     // 숨겨진 기본 카드면 다시 표시
-    const staticW=[...panel.querySelectorAll('.ex-wrap:not(.custom-ex)')].find(w=>{const n=w.querySelector('.ex-nm');return n&&n.textContent.trim()===name;});
+    const staticW=[...panel.querySelectorAll('.ex-wrap:not(.custom-ex)')].find(w=>GymInventory.cardName(w)===name);
     if(staticW){p.rm=(p.rm||[]).filter(n=>n!==name);staticW.style.display='';this.savePlan();this.refresh();this.injectTargets();this.injectRecos();return;}
     const list=panel.querySelector('.ex-list');if(!list)return;
     if([...panel.querySelectorAll('.custom-ex')].some(w=>w.dataset.cname===name)){this.refresh();return;}

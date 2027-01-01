@@ -49,6 +49,12 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   const formFor=id=>workoutGuides.find(g=>g.id===id).form;
   const cardFor=id=>workoutGuides.find(g=>g.id===id).text;
   for(const cue of ['손과 어깨','좌석을 올리고','목을 숙여','내려오는 곡선','팔꿈치가 몸통 옆선','날개뼈','이두','손목','동작 그림 17쪽'])assert(formFor('cybex-eagle-nx-row').includes(cue),cue);
+  const overhead=formFor('paramount-triceps'),standard=formFor('cybex-triceps-arm-extension');
+  for(const phrase of ['등받이','한 칸 내리고','양쪽 사선','머리 뒤에서 머리 위로','위팔','허리'])assert(overhead.includes(phrase),phrase);
+  assert.doesNotMatch(overhead+cardFor('paramount-triceps').join(' ')+guides.find(e=>e.id==='paramount-triceps').html,/위팔을 패드|팔꿈치를 받침|앞·아래/);
+  assert.match(standard,/앞쪽 받침.*아래로/);assert.doesNotMatch(standard,/머리 위로/);
+  assert.match(cardFor('cable-pushdown')[1],/허벅지/);
+  assert.match(cardFor('cable-overhead')[0],/로프.*머리 뒤/);
   assert.match(formFor('panatta-circular-lat'),/겨드랑이.*팔꿈치/);
   for(const cue of ['가슴 패드','시작 범위','세 위치','팔꿈치','날개뼈 사이','이두·전완','몸통 옆','제조사'])assert(formFor('arsenal-multi-row').includes(cue),cue);
   for(const cue of ['끝이 열린 두 갈래','손등이 위','수직','좌석을 올리고','45–60°','몸통 옆선','2초'])assert(formFor('arsenal-multi-row').includes(cue),cue);
@@ -142,7 +148,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.equal(await p.locator('.lib-card[open] .coach-action-row:visible').count(),6);
   await p.locator('.lbl-w').click();assert.equal(await current.locator('.ex-nm').textContent(),name);
   await p.locator('.lbl-l').click();await p.clock.runFor(100);
-  for(const id of ['lexco-masterpro-curl','cybex-arm-curl','cybex-triceps-arm-extension','newtech-cable-row','hammer-front-lat','cybex-hack','newtech-assisted-dip','db-lateral','pec-deck-fly','rear-delt-fly-machine','standing-lateral-raise-machine','gymleco-incline-fly']){
+  for(const id of ['lexco-masterpro-curl','cybex-arm-curl','cybex-triceps-arm-extension','paramount-triceps','newtech-cable-row','hammer-front-lat','cybex-hack','newtech-assisted-dip','db-lateral','pec-deck-fly','rear-delt-fly-machine','standing-lateral-raise-machine','gymleco-incline-fly']){
    await p.evaluate(id=>LibApp.goto(EXERCISE_LIBRARY.find(e=>e.id===id).name),id);
    assert.equal(await p.locator('.lib-card .coach-action-row:visible').count(),6);
    await p.locator('.lib-card .exercise-guide>summary').click();

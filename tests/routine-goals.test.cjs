@@ -164,7 +164,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    const name=id=>GymInventory.available.find(e=>e.id===id).name;
    const card=[...document.querySelectorAll('.day-panel .ex-wrap')].find(w=>ExLog.panelDayOf(w.closest('.day-panel'))==='Pull B'&&w.dataset.cname===name('cybex-arm-curl'));
    ExLog.toggleSwap(card.querySelector('.ex-swap-btn'));
-   const cable=[...card.querySelectorAll('.ex-swap-row')].find(r=>r.textContent.includes(name('cable-curl')));
+   const cable=[...card.querySelectorAll('.ex-swap-row')].find(r=>r.textContent.includes(GymInventory.find(name('cable-curl')).displayName));
    cable.querySelector('.ex-swap-pick').click();
    document.querySelector('#swap-scope [data-scope="today"]').click();
    const id=date=>GymInventory.find(AppFeatures.routine('Pull B',date).at(-1).name).id;
