@@ -100,7 +100,12 @@
  };
  const legacyReview=applyChanges(firstReview,splitEquipment);
  const legacyReviewWithCrunch=applyChanges(reviewRoutine(decemberWithCrunch),splitEquipment);
- const items=reviewed(legacyReview),withCustomCrunch=reviewed(legacyReviewWithCrunch);
+ const decemberReview=reviewed(legacyReview),decemberReviewWithCrunch=reviewed(legacyReviewWithCrunch);
+ // Only the Push B triceps slot changes. Keep the December volume clock and all saved sessions.
+ const tricepsDate='2027-01-01';
+ const tricepsChanges={'Push B':{'cable-overhead':['cable-pushdown',2,10,15]}};
+ const januaryLegacy=applyChanges(legacyReview,tricepsChanges);
+ const items=reviewed(januaryLegacy);
  function hasCustomCrunch(plan,day){
   if(day!=='Legs B'&&day!=='Push A')return false;
   const saved=plan?.[day];
@@ -118,19 +123,21 @@
   if(date&&date<revisionDate)return balancedItems;
   const custom=hasCustomCrunch(plan,day);
   if(!date||date>=reviewDate){
-   if(legacyReps)return custom?legacyReviewWithCrunch:legacyReview;
-   return custom?withCustomCrunch:items;
+   // Custom crunch slots exist only on Push A and Legs B, unchanged in January.
+   if(custom)return legacyReps?legacyReviewWithCrunch:decemberReviewWithCrunch;
+   if(date&&date<tricepsDate)return legacyReps?legacyReview:decemberReview;
+   return legacyReps?januaryLegacy:items;
   }
   if(legacyReps||date&&date<repDate)return custom?decemberWithCrunch:decemberItems;
   return custom?repItemsWithCrunch:repItems;
  };
- const focus={'Push A':'가슴 · 측면 어깨 · 삼두','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 오버헤드 삼두','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
+ const focus={'Push A':'가슴 · 측면 어깨 · 삼두','Pull A':'수직 당기기 · 가슴 지지 로우','Legs A':'앞허벅지 · 시티드 컬 · 외전','Push B':'어깨·가슴 · 삼두 푸시다운','Pull B':'등 · 후면 어깨','Legs B':'레그프레스 · 힌지 · 햄스트링·둔근'};
  const lib=window.EXERCISE_LIBRARY||[];
  const canonical=n=>{const e=lib.find(e=>e.name===n)||lib.find(e=>(e.aka||[]).includes(n));return e?e.name:n;};
  // The declared day sequence is the training order; library priority is only explanatory.
  const makeDefaults=rows=>Object.fromEntries(cycle.map(day=>[day,Object.fromEntries(rows[day].map(x=>[x[0],{sets:x[1],min:x[2],max:x[3]}]))]));
  const dosesByRevision=new Map([priorItems,novemberItems,balancedItems,equipmentItems,decemberItems,decemberWithCrunch,
-  repItems,repItemsWithCrunch,legacyReview,legacyReviewWithCrunch,withCustomCrunch,items].map(rows=>[rows,makeDefaults(rows)]));
+  repItems,repItemsWithCrunch,legacyReview,legacyReviewWithCrunch,decemberReview,decemberReviewWithCrunch,januaryLegacy,items].map(rows=>[rows,makeDefaults(rows)]));
  const defaultsAt=(date,plan,day,legacyReps)=>dosesByRevision.get(itemsAt(date,plan,day,legacyReps));
  const defaults=defaultsAt();
  const config={start:'2026-10-12',end:'2026-12-31',weightMin:83.5,weightMax:84.5};
@@ -186,12 +193,14 @@
  const restoredSlots=aliasesFor(curlRestore);
  const reviewedSlots=aliasesFor(machineReview);
  const splitSlots=aliasesFor(splitEquipment);
+ const tricepsSlots=aliasesFor(tricepsChanges);
  // Legs B briefly used the prone curl in 7.8.1. Match its editor settings
  // separately from the upper-body changes, without renaming either machine's logs.
  const beforeSplit=makeDefaults(reviewed(firstReview));
  splitSlots['Legs B']={[station('lexco-masterpro-curl')]:station('cybex-prone-curl')};
  beforeSplit['Legs B'][station('cybex-prone-curl')]={sets:3,min:10,max:15};
  const revisions=[
+  {date:tricepsDate,slots:tricepsSlots,before:dosesByRevision.get(decemberReview)},
   {date:reviewDate,slots:splitSlots,before:beforeSplit},
   {date:reviewDate,slots:reviewedSlots,before:dosesByRevision.get(repItems)},
   {date:revisionDate,slots:restoredSlots,before:dosesByRevision.get(equipmentItems)},
@@ -203,7 +212,8 @@
  function slotHistory(day,original,date){
   let name=original;
   const history=[];
-  const keepTuned=(!date||date>=reviewDate)&&!!(splitSlots[day]?.[original]||reviewedSlots[day]?.[original])||
+  const keepTuned=(!date||date>=tricepsDate)&&!!tricepsSlots[day]?.[original]||
+   (!date||date>=reviewDate)&&!!(splitSlots[day]?.[original]||reviewedSlots[day]?.[original])||
    (!date||date>=revisionDate)&&!!(restoredSlots[day]?.[original]||equipmentSlots[day]?.[original]);
   for(const revision of revisions){
    if(date&&revision.date&&date<revision.date)continue;
@@ -214,7 +224,16 @@
   }
   return history;
  }
- const P=window.TRAINING_PLAN={version:reviewDate+'.allday.5',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const tricepsPrep={
+  'paramount-triceps':['Paramount 오버헤드','등받이에 기대고 굽은 바를 대칭으로 잡습니다. 위팔은 귀 옆에 두고 머리 뒤에서 머리 위로 팔꿈치를 펴세요.'],
+  'cybex-triceps-arm-extension':['Cybex 일반형','앞쪽 팔 받침과 명판의 방향을 확인하세요. 위팔을 받치고 팔꿈치를 펴서 손잡이를 아래로 밉니다.'],
+  'cable-pushdown':['케이블 푸시다운','높은 풀리를 마주 보고 위팔을 옆구리에 둡니다. 손목은 곧게 두고 손잡이를 허벅지 쪽으로 누르세요.'],
+  'cable-overhead':['케이블 오버헤드','타워에 등을 돌리고 로프를 머리 뒤로 보냅니다. 갈비뼈를 들지 않고 위팔을 귀 옆에 둔 채 팔꿈치를 폅니다.']
+ };
+ function armExercises(day,rows){
+  return (rows||items[day]||[]).map(r=>window.GymInventory.find(r.name||r[0])?.id).filter(id=>tricepsPrep[id]);
+ }
+ const P=window.TRAINING_PLAN={version:tricepsDate+'.allday.6',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
   volumeState,validVolumeHistory,extraSet,volumeTotals:levels,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
@@ -233,6 +252,10 @@
   },
   hasAdduction(rows){return rows.some(r=>window.GymInventory.find(r.name)?.vol?.p==='내전근');},
   focusFor(day,rows){
+   if(day==='Push B'){
+    const arms=armExercises(day,rows);
+    return arms.length===1?'어깨·가슴 · '+tricepsPrep[arms[0]][0]:'어깨·가슴'+(arms.length?' · 삼두':'');
+   }
    return day==='Legs B'&&this.hasAdduction(rows)?'둔근 · 햄스트링 · 내전근':focus[day];
   },
   defaultsFor(day,date,plan,legacyReps){
@@ -241,7 +264,7 @@
    return Object.fromEntries(Object.entries(base).map(([name,dose])=>[name,{...dose,sets:dose.sets+extraSet(day,name,name,date)}]));
   },
   cardio:{sessions:3,min:20,max:25},
-  preparation(day){return /^Legs/.test(day)?[
+  preparation(day,rows){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],
    ['시티드 레그컬 · A와 B 공통','무릎 옆을 회전축에 맞추고 허벅지와 골반을 고정하세요. 발목은 편하게 두고 무릎을 펴는 동안 허벅지 뒤로 무게를 받으세요. 자리가 없으면 기구 대안에서 라잉을 선택할 수 있습니다.'],
    ['그립이 먼저 풀리면','로디드 백 익스텐션도 손잡이를 잡아야 합니다. 손이 먼저 풀리면 중량·손잡이·스트랩 체결을 확인하고, 하체가 한계에 도달한 것으로 판단해 증량하지 않습니다.']
@@ -253,11 +276,8 @@
    ['전완 월슬라이드 · 2×8–12','벽 앞에 반걸음 떨어져 팔꿈치를 어깨보다 살짝 낮게 둡니다. 아래팔을 어깨너비로 벽에 대고 가볍게 밀며 위로 미끄러뜨립니다. 날개뼈가 위로 돌게 두고 갈비뼈가 들리거나 허리가 꺾이기 직전에 내립니다.'],
    ['가슴 지지 Y 레이즈 · 2×10–12','인클라인 벤치 윗끝이 목을 누르지 않게 가슴을 댑니다. 엄지를 위로 두고 양팔을 10시와 2시 방향으로 멀리 뻗습니다. 위팔이 몸통과 나란해지거나 턱이 들리기 직전에 멈추고 천천히 내립니다.'],
    ['첫 종목 준비 세트',day.startsWith('Pull')?'가볍게 2–3회 당겨 보세요. 팔도 함께 씁니다. 이두나 손이 먼저 한계에 와서 위팔이 멈추거나 자세가 바뀌면 한 단계 낮추세요. 돌아갈 때 날개뼈가 팔을 따라 움직여도 가슴과 골반은 제자리에 둡니다.':'가벼운 중량으로 손목과 팔꿈치가 미는 방향에 맞는지 확인합니다. 머리 위로 밀 때는 팔과 함께 날개뼈가 위로 회전하도록 두세요.']
-  ].concat(day==='Push B'?[
-   ['오버헤드 삼두 · 머신 대안','위팔을 머리 옆에 두고 갈비뼈·골반 정렬을 유지합니다. 가벼운 부하에서도 허리를 젖혀야 팔이 올라가면 종목 교체에서 Paramount 또는 Cybex 트라이셉스 암 익스텐션을 선택하세요. 머신 기록의 kg을 케이블에 그대로 적용하지 않습니다.'],
+  ].concat(day.startsWith('Push')?armExercises(day,rows).map(id=>tricepsPrep[id]):[],day==='Push B'?[
    ['가슴 플라이 · 한 자리 선택','펙덱 자리는 Gymleco 인클라인 플라이나 케이블 플라이로 교체할 수 있습니다. 플라이를 추가하기보다 같은 자리를 바꾸고, 새 기구의 중량은 따로 정합니다.']
-  ]:day==='Push A'?[
-   ['삼두 익스텐션','머신은 팔꿈치와 회전축을 맞추고 위팔을 패드에 붙입니다. 어깨가 따라 올라가기 전에 멈추세요.']
   ]:day==='Pull A'?[
    ['Cybex 암컬 자리가 없을 때','기구 대안에서 케이블 바이셉스 컬을 선택하면 이 날짜만 바뀝니다.']
   ]:day==='Pull B'?[

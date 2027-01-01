@@ -76,7 +76,7 @@ const server=http.createServer((q,r)=>{
   assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs B','2027-01-28')[0].sets),3);
   await date('2027-01-30');
   for(const [day,idx,pattern,count] of [
-   ['Push A',2,/Nautilus Nitro 버티컬 체스트/,2],['Push A',3,/Paramount/,2],
+   ['Push A',2,/Nautilus Nitro 버티컬 체스트/,2],['Push A',3,/Paramount 오버헤드/,2],['Push B',4,/케이블 트라이셉스 푸시다운/,2],
    ['Push B',1,/덤벨 래터럴/,4],['Push B',2,/Technogym/,2],
    ['Pull A',3,/Cybex 바이셉스 암컬/,2],['Pull B',3,/덤벨 바이셉스 컬/,2]
   ]){
@@ -91,6 +91,25 @@ const server=http.createServer((q,r)=>{
    }
    await noOverflow();
   }
+  // Selecting the regular machine for one date keeps the two independent record keys intact.
+  await p.evaluate(()=>ExLog.switchDay('Push A'));await p.locator('#focus-exercise').selectOption('3');
+  assert.match(await guide.innerText(),/머리 뒤에서 머리 위로/);
+  assert.equal(await p.locator('.af-current .ex-log').getAttribute('data-exname'),'올데이 감일 · Paramount 트라이셉스 익스텐션');
+  await swap();await noOverflow();
+  assert.match(await p.locator('#station-fit').innerText(),/머리 위/);
+  assert.equal(await p.locator('#station-list [data-station]').first().getAttribute('data-station'),'cable-overhead');
+  assert.match(await p.locator('[data-station="cybex-triceps-arm-extension"]').innerText(),/일반형/);
+  await choose('cybex-triceps-arm-extension');await noOverflow();
+  assert.match(await active(),/Cybex.*일반형/);
+  assert.match(await guide.innerText(),/앞쪽 받침/);
+  assert.match(await p.locator('.day-panel:visible .wu-card').textContent(),/Cybex 일반형/);
+  assert.equal(await p.locator('.af-current .ex-log').getAttribute('data-exname'),'올데이 감일 · Cybex 트라이셉스 암 익스텐션');
+  await swap();await choose('paramount-triceps');
+  assert.match(await active(),/Paramount 오버헤드/);assert.match(await guide.innerText(),/머리 뒤에서 머리 위로/);
+  await p.evaluate(()=>ExLog.switchDay('Push B'));await p.locator('#focus-exercise').selectOption('4');await swap();
+  assert.equal(await p.locator('#station-list [data-station="cable-overhead"]').count(),0);
+  assert.equal(await p.locator('#station-list [data-station]').first().getAttribute('data-station'),'cybex-triceps-arm-extension');
+  await p.evaluate(()=>document.getElementById('station-options').close());
   await date('2027-01-31');await p.evaluate(()=>ExLog.switchDay('Pull A'));
   await p.locator('#focus-exercise').selectOption('1');
   assert.match(await active(),/Arsenal/);

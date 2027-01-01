@@ -22,7 +22,8 @@ test('historical templates remain stable between revision dates',()=>{
  assert.deepEqual(all('2026-11-17'),all('2026-12-02'));
  assert.deepEqual(all('2026-12-03'),all('2026-12-15'));
  assert.deepEqual(all('2026-12-16'),all('2026-12-23'));
- assert.deepEqual(all('2026-12-24'),all('2027-01-08'));
+ assert.deepEqual(all('2026-12-24'),all('2026-12-31'));
+ assert.deepEqual(all('2027-01-01'),all('2027-01-08'));
  assert.deepEqual(all('2026-10-17'),[[],[],[],[],[],[]]);
  assert.equal(c.rows('Push B','2026-11-01').at(-1).name,c.name('cable-overhead'));
  assert.equal(c.rows('Push B','2026-11-16').at(-1).name,c.name('paramount-triceps'));
@@ -129,7 +130,7 @@ test('December 24 adds two independent adductor sets and keeps each upper body d
   const old=c.rows(day,before),next=c.rows(day,after);
   if(day==='Legs A')assert.deepEqual(plain(old),plain(next));
   if(day!=='Legs B')assert.deepEqual(plain(old.map(r=>[r.sets,r.min,r.max])),plain(next.map(r=>[r.sets,r.min,r.max])));
-  assert.deepEqual(plain(p.exercises[day]),plain(next.map(r=>r.name)));
+  assert.deepEqual(plain(p.exercisesFor(day,after)),plain(next.map(r=>r.name)));
   assert.deepEqual(plain(p.exercisesFor(day,undefined,{})),plain(p.exercises[day]));
   for(const row of next){
    const {sets,min,max}=p.prescription(row.name,day,after);
@@ -259,8 +260,8 @@ test('explicit machine alternatives survive the overhead-machine-overhead cycle'
  assert.equal(c.rows('Push B').at(-1).name,old);
  c.ExLog.plan={'Push B':{swap:{[old]:custom,[next]:next}}};
  assert.equal(c.rows('Push B').at(-1).name,next);
- assert.equal(c.TRAINING_PLAN.currentSlot('Push B',next),next);
- assert.equal(c.TRAINING_PLAN.currentSlot('Push B',old),next);
+ assert.equal(c.TRAINING_PLAN.currentSlot('Push B',next),c.name('cable-pushdown'));
+ assert.equal(c.TRAINING_PLAN.currentSlot('Push B',old),c.name('cable-pushdown'));
 });
 test('existing November 2 migrations remain valid after the new revision',()=>{
  const c=fixture(),old=c.name('cable-crunch'),next=c.name('combo-a-abduction');
@@ -308,7 +309,7 @@ test('volume checks gate 65 → 67 → 70 independently of calendar year and exi
   const defaults=c.rows(day,'2026-12-24');
   c.ExLog.plan[day]={config:Object.fromEntries(defaults.map(r=>[r.name,{sets:r.sets,min:r.min,max:r.max}]))};
   for(const row of c.rows(day,legs.date)){
-   const dose=p.defaultsFor(day,legs.date)[row.name],base=defaults.find(r=>r.original===row.original);
+   const dose=p.defaultsFor(day,legs.date)[row.name],base=defaults.find(r=>p.currentSlot(day,r.original)===row.original);
    assert.deepEqual([row.sets,row.min,row.max],[dose.sets,base.min,base.max]);
    assert.equal(row.sets,p.prescription(row.name,day,legs.date).sets);
   }
@@ -396,4 +397,48 @@ test('A/B share only the seated curl and preserve previous choices, custom sets 
   assert(c.AppFeatures.routine(day,'2026-12-25').some(r=>r.name===name));
   assert.equal(JSON.stringify(c.ExLog.activeData),before);
  }
+});
+
+test('Jan 1 uses overhead Paramount on A and cable pushdown on B without rewriting past workouts',()=>{
+ const c=fixture(),p=c.TRAINING_PLAN,day='Push B',before='2026-12-31',after='2027-01-01';
+ const overhead=c.name('cable-overhead'),paramount=c.name('paramount-triceps'),normal=c.name('cybex-triceps-arm-extension'),down=c.name('cable-pushdown');
+ const oldRows=plain(c.rows(day,before)),next=plain(c.rows(day,after));
+ assert.equal(oldRows.at(-1).name,overhead);
+ assert.equal(c.rows('Push A',after).at(-1).name,paramount);
+ assert.deepEqual(next,oldRows.map(r=>r.name===overhead?{...r,name:down,original:down}:r));
+ assert.deepEqual(plain(p.targets(before)),plain(p.targets(after)));
+ assert.equal(p.targets(after)['삼두'],4);
+ for(const d of p.cycle){
+  assert.deepEqual(plain(p.exercises[d]),plain(c.rows(d,after).map(r=>r.name)));
+  if(d!==day)assert.deepEqual(plain(c.rows(d,before)),plain(c.rows(d,after)));
+ }
+ assert.deepEqual(plain(p.defaults[day][down]),{sets:2,min:10,max:15});
+ assert.equal(p.prescription(overhead,day,after),null);
+ assert.equal(p.prescription(down,day,before),null);
+ const prep=rows=>p.preparation(day,rows).flat().join(' ');
+ assert.match(prep(oldRows),/케이블 오버헤드/);assert.match(prep(next),/푸시다운/);
+ assert.match(p.focusFor(day,oldRows),/오버헤드/);assert.match(p.focusFor(day,next),/푸시다운/);
+ const state={exercises:[{name:overhead,sets:[{weight:12,reps:13}]}],routineSnapshots:{[day]:{rows:oldRows}}};
+ const saved=JSON.stringify(state);
+ c.ExLog.activeData[after]=state;
+ assert.deepEqual(plain(c.AppFeatures.routine(day,after)),oldRows);
+ assert.deepEqual(plain(c.AppFeatures.routine(day,'2027-01-02')),next);
+ assert.equal(JSON.stringify(state),saved);
+ const last=()=>c.rows(day,after).at(-1);
+ c.ExLog.plan[day]={config:{[overhead]:{sets:2,min:10,max:15}}};
+ assert.equal(last().name,down);
+ const custom={sets:3,min:11,max:16,repEdited:true,setsEdited:true};
+ c.ExLog.plan[day]={config:{[overhead]:custom}};
+ assert.deepEqual([last().name,last().sets,last().min,last().max],[overhead,3,11,16]);
+ for(const name of [paramount,overhead,down]){
+  c.ExLog.plan[day]={swap:{[name]:normal},config:{[name]:custom}};
+  assert.deepEqual([last().name,last().sets,last().min,last().max],[normal,3,11,16]);
+  assert.match(prep(c.rows(day,after)),/Cybex 일반형/);
+  c.ExLog.plan[day]={rm:[name]};assert(!c.rows(day,after).some(r=>r.name===down));
+ }
+ c.ExLog.plan[day]={swap:{[overhead]:normal,[down]:down}};
+ assert.equal(last().name,down);
+ c.ExLog.plan[day]={add:[overhead]};
+ assert.deepEqual(plain(c.rows(day,after).slice(-2).map(r=>r.name)),[down,overhead]);
+ c.ExLog.plan[day]={add:[down]};assert.equal(c.rows(day,after).filter(r=>r.name===down).length,1);
 });
