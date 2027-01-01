@@ -8,7 +8,7 @@
  const shift=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return _localKey(x);};
  const nameOf=w=>GymInventory.cardName(w);
  const PREF_KEYS=['plan_v3','plan_v2','routine_profile','ex_base','ex_rest','ex_memo','ex_load','block_v1','deload_v1','training_config_v1','ex_equipment_v1','exercise_favorites_v1'];
- const PREF_LABELS={plan_v3:'새 루틴 · 종목/세트/반복',plan_v2:'기존 루틴 · 종목/세트/반복',routine_profile:'선택한 루틴',ex_base:'기구 기본 중량',ex_rest:'휴식 시간',ex_memo:'기구 메모',ex_load:'부하 유형',block_v1:'이전 블록 설정 (보관)',deload_v1:'이전 디로드 설정 (보관)',training_config_v1:'계획 기간·목표',ex_equipment_v1:'기구별 구조화 세팅',exercise_favorites_v1:'운동 즐겨찾기'};
+ const PREF_LABELS={plan_v3:'새 루틴 · 종목/세트/반복',plan_v2:'기존 루틴 · 종목/세트/반복',routine_profile:'선택한 루틴',ex_base:'기구 기본 중량',ex_rest:'휴식 시간',ex_memo:'기구 메모',ex_load:'부하 유형',block_v1:'이전 블록 설정 (보관)',deload_v1:'이전 디로드 설정 (보관)',training_config_v1:'린 벌크 시작일·세트 단계',ex_equipment_v1:'기구별 구조화 세팅',exercise_favorites_v1:'운동 즐겨찾기'};
  const A=window.AppFeatures={ready:false,focus:read('focus_mode',true),selected:{},weights:read('daily_weight_v1',{}),conflict:null,settingsMessage:'',syncing:false,
   canonical(n){return n;},
   priority(name){
@@ -60,7 +60,7 @@
   },
   prescription(name,day,date=ExLog.date){
    const row=this.routine(day,date).find(x=>x.name===name)||this.routine(day,date).find(x=>this.canonical(x.name)===this.canonical(name));
-   return row?{sets:row.sets,baseSets:row.baseSets,min:row.min,max:row.max,rir:2}:TRAINING_PLAN.prescription(name,day,date);
+   return row?{sets:row.sets,baseSets:row.baseSets,min:row.min,max:row.max,...TRAINING_PLAN.effort(date)}:TRAINING_PLAN.prescription(name,day,date);
   },
   sort(panel){
    const day=ExLog.panelDayOf(panel),list=panel.querySelector('.ex-list');if(!list)return;
@@ -182,7 +182,8 @@
   async removeWeight(date){await this.putWeight({date,deleted:true,updatedAt:new Date().toISOString()});$('#weight-message').textContent=date+' 기록 삭제됨';},
   renderWeights(){
    if(!this.ready)return;const s=this.weightStats(), mean=s.mean===null?'—':s.mean.toFixed(1), state=s.mean===null?'측정값을 입력해 주세요':'체성분·운동 수행과 함께 추세 확인';
-   $('#weight-summary').innerHTML='<div class="af-number">'+mean+'<small> kg</small></div><b>최근 7일 평균 · '+s.count+'/7일 기록</b><p>'+s.start.slice(5)+'–'+s.end.slice(5)+' · '+state+'<br>체중 참고값 '+TRAINING_PLAN.goals.wt+'kg · 달성 판정에서 제외'+(s.delta!==null?'<br>직전 7일 평균 대비 '+(s.delta>0?'+':'')+s.delta.toFixed(1)+'kg ('+s.previousCount+'/7일 기록)':'')+'</p>';
+   $('#weight-summary').innerHTML='<div class="af-number">'+mean+'<small> kg</small></div><b>최근 7일 평균 · '+s.count+'/7일 기록</b><p>'+s.start.slice(5)+'–'+s.end.slice(5)+' · '+state+(s.delta!==null?'<br>직전 7일 평균 대비 '+(s.delta>0?'+':'')+s.delta.toFixed(1)+'kg ('+s.previousCount+'/7일 기록)':'')+'</p>';
+   window.LeanBulk?.renderMeals();
    const rows=Object.values(this.weights).filter(x=>!x.deleted).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14);
    $('#weight-history').innerHTML=rows.length?rows.map(r=>'<div class="af-history-row"><span>'+esc(r.date)+'</span><b>'+r.wt+'kg</b><button type="button" data-edit-weight="'+r.date+'">수정</button><button type="button" data-delete-weight="'+r.date+'" aria-label="'+r.date+' 체중 삭제">삭제</button></div>').join(''):'아직 일일 체중 기록이 없어요.';
   },
@@ -263,7 +264,7 @@
     '<div id="af-status" class="af-muted" role="status"></div>';
    $('#log-type-pick').after(bar);
    const weight=document.createElement('section');weight.className='af-card';weight.id='daily-weight';weight.innerHTML='<div class="af-card-title">일일 체중</div><div id="weight-summary"></div><form id="weight-form" class="af-weight-form"><label>측정일<input id="weight-date" type="date" required value="'+_todayKey()+'" max="'+_todayKey()+'"></label><label>체중 (kg)<input id="weight-value" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="84.0" required></label><button type="submit">저장</button></form><p id="weight-message" role="status"></p><p>가능하면 기상 후 같은 조건에서 측정하세요. 입력한 날만 평균에 포함하며, 인바디 기록은 별도로 보관해요.</p><details><summary>최근 14개 기록 · 수정/삭제</summary><div id="weight-history"></div></details>';
-   $('.tab-b .plan-nav').after(weight);
+   $('#lean-plan').after(weight);
    const weekly=document.createElement('section');weekly.id='weekly-plan';weekly.className='af-card';$('.tab-p .plan-nav').after(weekly);
    const settings=document.createElement('section');settings.className='af-card';settings.innerHTML='<details><summary>기기 간 설정 동기화</summary><p id="settings-message" role="status"></p><button id="settings-sync-btn" type="button" onclick="AppFeatures.syncSettings()">설정 동기화</button><div id="settings-conflict" hidden><div id="settings-diff"></div><p>선택한 설정 전체를 적용해요. 시트 설정을 불러오기 전 현재 앱의 백업을 보관합니다.</p><div class="af-tool-row"><button id="settings-local" type="button" onclick="AppFeatures.syncSettings(\'local\')">이 기기 설정 사용</button><button id="settings-cloud" type="button" onclick="AppFeatures.syncSettings(\'cloud\')">시트 설정 불러오기</button></div></div></details>';
    $('#sec-sync').append(settings);

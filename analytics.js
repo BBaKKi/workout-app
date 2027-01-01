@@ -12,14 +12,7 @@ const PlanApp={
     if(window.AppFeatures?.ready)AppFeatures.renderWeekly();
   },
   jumpTo(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},
-  // 루틴 설정과 같은 기간을 표시합니다.
-  renderPhase(){
-    const start=new Date(TRAINING_PLAN.start+'T12:00:00'),end=new Date(TRAINING_PLAN.end+'T12:00:00');
-    const pct=Math.max(0,Math.min(100,(Date.now()-start)/(end-start)*100));
-    const label=document.getElementById('ph-label'),days=document.getElementById('ph-days'),bar=document.getElementById('ph-prog');
-    if(label)label.textContent='연말 목표 · 골격근량 '+IB_GOALS.sm+'kg · 체지방률 '+IB_GOALS.bf+'%';if(days)days.textContent=TRAINING_PLAN.start+'–'+TRAINING_PLAN.end+' · 체지방 감소와 근육 증가';if(bar)bar.style.width=pct+'%';
-    const rule=document.getElementById('weight-rule');if(rule)rule.textContent='체중 '+IB_GOALS.wt+'kg은 참고값입니다. 체지방률 '+IB_GOALS.bf+'% 이하·골격근량 '+IB_GOALS.sm+'kg 이상을 목표로 하며, 체중만으로 성공·실패를 판단하지 않습니다.';
-  },
+  renderPhase(){window.LeanBulk?.renderPlan();},
   // ── 수면: 지금 이 사람의 최대 제약이 훈련량이 아니라 수면인데, 앱은 기록만 하고 목표도 피드백도 없었다.
   // 볼륨·RPE에는 목표·추세·배너가 다 있으면서 정작 병목 축만 측정에 머물면 행동이 바뀌지 않는다.
   SLEEP_GOAL:7,
@@ -440,8 +433,7 @@ const PlanApp={
         if(dayMax>(best[cn]??-Infinity))best[cn]=dayMax;
       });
     });
-    // D-day (12월 31일)
-    const goal=new Date(TRAINING_PLAN.end+'T23:59:59');const dday=Math.max(0,Math.ceil((goal-new Date())/864e5));
+    const work=thisWk.filter(d=>d<=_todayKey()).reduce((sum,d)=>sum+this._sessionSets(data,d),0);
     // 체성분 추세
     let bfTrend='';try{const r=await window.storage.get('inbody_log');const log=r?JSON.parse(r.value):[];if(log.length>=2){const d=log[log.length-1].bf-log[log.length-2].bf;bfTrend=d<0?'↓':(d>0?'↑':'—');}}catch(_){}
     const volStr=volL?((volPct>=0?'+':'')+volPct+'%'):'기준 주';
@@ -450,7 +442,7 @@ const PlanApp={
       +'<div class="ws-cell"><div class="ws-v">'+days+'<span class="ws-u">일</span></div><div class="ws-l">'+(off===0?'이번 주':'해당 주')+' 운동</div></div>'
       +'<div class="ws-cell"><div class="ws-v '+(volPct>0?'up':(volPct<0?'dn':''))+'">'+volStr+'</div><div class="ws-l">볼륨 vs 전주</div></div>'
       +'<div class="ws-cell"><div class="ws-v '+(prCount>0?'pr':'')+'">'+(prCount>0?'🎉 '+prCount:'0')+'</div><div class="ws-l">'+(off===0?'이번 주':'해당 주')+' 신기록</div></div>'
-      +'<div class="ws-cell"><div class="ws-v">D-'+dday+'</div><div class="ws-l">목표(12월)까지</div></div>'
+      +'<div class="ws-cell"><div class="ws-v">'+work+'<span class="ws-u">세트</span></div><div class="ws-l">주간 본세트</div></div>'
       +'</div>'
       +(bfTrend?'<div class="ws-note">체지방률 추세 '+bfTrend+' · 골격근·체지방은 체성분 현황에서 확인</div>':'');
   },

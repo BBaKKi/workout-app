@@ -599,6 +599,7 @@ const ExLog={
     if(!n)return null;
     if(score<=-2)return{lvl:'low',msg:'🪫 준비도 낮음 ('+bad.join(' · ')+') — 오늘은 증량 보류 · 무게 유지, 필요하면 볼륨 −10~20%'};
     if(score<0)return{lvl:'mid',msg:'🔸 준비도 보통 이하 ('+bad.join(' · ')+') — 무리한 증량 자제, RPE 여유 있을 때만 도전'};
+    if(score>=2&&TRAINING_PLAN.leanState(this.date)?.holdLoad)return {lvl:'high',msg:'준비도 좋음 · 이번에는 무게를 올리지 않고 자세와 반복 여유를 확인하세요.'};
     if(score>=2)return{lvl:'high',msg:'🔋 준비도 좋음 ('+good.join(' · ')+') — 도전 중량 가기 좋은 날'};
     return null;
   },
@@ -679,7 +680,7 @@ const ExLog={
   },
 
   makeLogHtml(){
-    return`<div class="ex-log-top"><span class="ex-log-lbl">세트 기록</span><button class="ex-log-add-btn" onclick="ExLog.startSet(this)">＋ 세트</button></div><div class="ex-log-chips"><span class="ex-log-empty">기록 없음</span></div><div class="ex-log-input" style="display:none"><span class="ex-log-sn"></span><input type="number" class="wl-kg-input" placeholder="kg" step="2.5" inputmode="decimal"><span class="wl-set-x">×</span><input type="number" class="wl-rp-input" placeholder="회" inputmode="numeric" onkeydown="if(event.key==='Enter')ExLog.confirmSet(this)"><div class="wl-rep-chips" style="display:none"></div><select class="wl-rpe-sel" title="이번 본세트 체감 강도 (선택)"><option value="">이번 세트 RPE · 선택</option><option value="7">7 · 약 3회 여유</option><option value="7.5">7.5 · 2–3회 여유</option><option value="8">8 · 약 2회 여유</option><option value="8.5">8.5 · 1–2회 여유</option><option value="9">9 · 약 1회 여유</option><option value="9.5">9.5 · 거의 한계</option><option value="10">10 · 추가 반복 불가</option></select><button class="wl-confirm-btn" onclick="ExLog.confirmSet(this)">세트 저장</button><button aria-label="통증 표시" class="wl-pain-btn" onclick="ExLog.togglePainSet(this)" title="이 세트에서 통증 발생 — 확정 전에 눌러두면 함께 저장됩니다">⚠️</button><button aria-label="세트 삭제" class="wl-del-btn" onclick="ExLog.deleteSet(this)" style="display:none" title="이 세트 삭제">🗑</button><button class="wl-cancel-btn" onclick="ExLog.cancelSet(this)">취소</button></div>`;
+    return`<div class="ex-log-top"><span class="ex-log-lbl">세트 기록</span><button class="ex-log-add-btn" onclick="ExLog.startSet(this)">＋ 세트</button></div><div class="ex-log-chips"><span class="ex-log-empty">기록 없음</span></div><div class="ex-log-input" style="display:none"><span class="ex-log-sn"></span><input type="number" class="wl-kg-input" placeholder="kg" step="2.5" inputmode="decimal"><span class="wl-set-x">×</span><input type="number" class="wl-rp-input" placeholder="회" inputmode="numeric" onkeydown="if(event.key==='Enter')ExLog.confirmSet(this)"><div class="wl-rep-chips" style="display:none"></div><select class="wl-rpe-sel" title="이번 본세트 체감 강도 (선택)"><option value="">이번 세트 RPE · 선택</option><option value="6">6 · 약 4회 여유</option><option value="7">7 · 약 3회 여유</option><option value="7.5">7.5 · 2–3회 여유</option><option value="8">8 · 약 2회 여유</option><option value="8.5">8.5 · 1–2회 여유</option><option value="9">9 · 약 1회 여유</option><option value="9.5">9.5 · 거의 한계</option><option value="10">10 · 추가 반복 불가</option></select><button class="wl-confirm-btn" onclick="ExLog.confirmSet(this)">세트 저장</button><button aria-label="통증 표시" class="wl-pain-btn" onclick="ExLog.togglePainSet(this)" title="이 세트에서 통증 발생 — 확정 전에 눌러두면 함께 저장됩니다">⚠️</button><button aria-label="세트 삭제" class="wl-del-btn" onclick="ExLog.deleteSet(this)" style="display:none" title="이 세트 삭제">🗑</button><button class="wl-cancel-btn" onclick="ExLog.cancelSet(this)">취소</button></div>`;
   },
 
   injectLogs(){
@@ -859,7 +860,11 @@ const ExLog={
     if(sn)sn.textContent=(ex?.sets.length||0)+1;
     const working=(ex?.sets||[]).filter(_isWorkSet);
     let lastW=working.length?working.at(-1).weight:'';
-    if(!working.length){const prev=this.prevSession(log.dataset.exname);if(prev?.sets.length)lastW=prev.sets[0].weight;}
+    if(!working.length){
+      const prev=this.prevSession(log.dataset.exname),s=TRAINING_PLAN.leanState(this.date);
+      // Keep pre-return and overly hard loads out of a new session's input.
+      if(prev?.sets.length&&(!s||prev.date>=s.start&&!(s.level===0&&prev.sets.some(x=>x.rpe>7||x.pain))))lastW=prev.sets[0].weight;
+    }
     const wi=inp.querySelector('.wl-kg-input');
     const base=this.baseOf(log.dataset.exname);
     if(wi)wi.value=lastW?(base?Math.max(0,Math.round((lastW-base)*100)/100):lastW):'';  // 기본무게 등록 시 입력칸은 추가 원판
@@ -1635,15 +1640,20 @@ const ExLog={
     const prev=this.prevSession(name);
     if(this.loadTypeOf(name)==='distance')return {html:prev?'지난 기록: '+prev.sets.map(st=>RecordModel.formatSet(name,st)).join(' / ')+' · 거리는 m로 기록해요.':'중량과 이동 거리(m)를 기록하세요.',up:false};
     const note=this._targetNote(name),prescribed=this.prescription(name,day);
-    const lt=this.loadTypeOf(name);
+    const lt=this.loadTypeOf(name),bulk=TRAINING_PLAN.leanState(this.date);
     // A suggestion is never a logged set. Keep the selected day and its frozen dose authoritative.
     const guide=prescribed&&this.date>=TRAINING_PLAN.repDate&&['normal','assist','bw'].includes(lt);
     const start=guide?{repGoals:Array(prescribed.sets).fill(prescribed.min),repLabel:'시작 목표'}:{};
     if(guide){
       const current=this.activeSession().exercises.find(e=>e.name===name)?.sets?.filter(_isWorkSet)||[];
       if(current.some(s=>s.pain))return {html:'<b>통증이 있으면 이 운동을 멈추고 상태를 확인하세요.</b>'+note,up:false};
-      if(current.some(s=>s.rpe>8))return {html:'<b>오늘은 횟수 추가 보류 · 충분히 쉬고 필요하면 부하를 낮추세요.</b>'+note,up:false};
+      if(current.some(s=>s.rpe>(bulk?.level===0?7:8)))return {html:'<b>오늘은 횟수 추가 보류 · 충분히 쉬고 필요하면 부하를 낮추세요.</b>'+note,up:false};
       if(current.length>=prescribed.sets)return {html:'<b>예정 본세트 완료</b> · '+current.map(s=>s.reps+'회').join(' / ')+note,up:false};
+    }
+    if(guide&&bulk&&prev?.sets?.some(set=>set.pain))
+      return {html:'<b>지난 운동에 통증 표시가 있어요. 상태부터 확인하세요.</b>'+note,up:false};
+    if(guide&&bulk&&(!prev||prev.date<bulk.start)){
+      return {html:'<b>가벼운 중량부터 · '+bulk.reserve+'회 여유</b>를 남기고 마쳐요.'+note,up:false,...start};
     }
     if(!prev){
       const first=prescribed&&this.loadTypeOf(name)==='normal'?'가볍게 시작해 '+prescribed.min+'회 후에도 2–3회 여유가 남는 무게를 찾아요.':'첫 기록을 남기면 자동 목표가 생성됩니다.';
@@ -1675,6 +1685,12 @@ const ExLog={
     if(guide&&!same)repeat.referenceWeights=prior.map(s=>s.weight);
     const hold=(msg,extra={},plan=repeat)=>({html:prevLbl+' <b>'+msg+'</b>'+note,up:false,cap,...plan,...extra});
     if(sets.some(s=>s.pain)||this.readiness()?.lvl==='low')return hold('증량 보류 · 통증과 회복 상태 확인',{},{});
+    if(guide&&bulk?.level===0){
+      const reduce=sets.some(s=>s.rpe>7);
+      return hold((reduce?'무게를 낮춰':'복귀 첫 단계 · 가볍게')+' 3–4회 여유를 남겨요.',{},reduce?start:repeat);
+    }
+    if(guide&&bulk?.holdLoad)
+      return hold('단계 전환 주 · 무게를 유지하고 '+bulk.reserve+'회 여유를 남겨요.',{},sets.length<required?start:repeat);
     if(ago>14)return hold('공백 후 재적응 · 여유 3회 남기는 중량부터',{},start);
     const hardest=Math.max(...sets.map(s=>s.rpe||0));
     const allHit=sets.length>=required&&sets.every(s=>s.reps>=cap&&s.weight===lastW);
@@ -1715,6 +1731,7 @@ const ExLog={
       const comparable=recent.length===2&&recent[0].date!==recent[1].date&&recent.every(r=>{
         const session=this.activeData[r.date];
         const saved=session?.routineSnapshots?.[session.day]?.rows?.find(row=>!row.skipped&&row.name===name);
+        if(bulk&&r.date<bulk.since)return false;
         return (Date.parse(this.date+'T12:00:00Z')-Date.parse(r.date+'T12:00:00Z'))/864e5<=14&&
           r.sets.length>=Math.max(required,saved?.sets||0)&&r.sets.every(s=>s.weight===lastW&&s.reps>=Math.max(cap,saved?.max||0)&&!s.pain);
       });

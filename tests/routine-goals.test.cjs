@@ -14,7 +14,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   const base=await p.evaluate(async()=>{
    await InBody.render();PlanApp.renderPhase();
    const rows=date=>Object.fromEntries(TRAINING_PLAN.cycle.map(d=>[d,AppFeatures.templateRoutine(d,date).map(r=>({id:GymInventory.find(r.name).id,sets:r.sets}))]));
-   return {early:rows('2026-10-19'),today:rows('2026-10-30'),before:rows('2026-11-01'),revised:rows('2026-11-02'),balanced:rows('2026-11-17'),late:rows('2026-12-30'),goals:IB_GOALS,end:TRAINING_PLAN.end,pass:GOAL_MODEL.judge(82,19.9,38.1),fail:GOAL_MODEL.judge(84,20.1,37.9),missing:GOAL_MODEL.judge(84,null,null),removed:[TRAINING_PLAN.phase,TRAINING_PLAN.schedule,ExLog.startDeload,ExLog.deloadDay,ExLog.startBlock,PlanApp.renderBlock].every(x=>x===undefined)};
+   return {early:rows('2026-10-19'),today:rows('2026-10-30'),before:rows('2026-11-01'),revised:rows('2026-11-02'),balanced:rows('2026-11-17'),late:rows('2026-12-30'),noGoals:!TRAINING_PLAN.goals&&typeof GOAL_MODEL==='undefined',removed:[TRAINING_PLAN.phase,TRAINING_PLAN.schedule,ExLog.startDeload,ExLog.deloadDay,ExLog.startBlock,PlanApp.renderBlock].every(x=>x===undefined)};
   });
   assert.deepEqual(base.early,base.today);assert.deepEqual(base.before,base.today);assert(base.removed);
   assert.deepEqual(base.late['Legs A'],base.balanced['Legs A']);
@@ -28,8 +28,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.deepEqual(base.late['Push B'][2],{id:'technogym-pure-chest-press',sets:2});
   assert.deepEqual(base.late['Legs B'].map(r=>r.id),['booty-hip-thrust','cybex-45-legpress','booty-loaded-back-extension','lexco-masterpro-curl','forward-combo-adduction']);
   assert.deepEqual(base.late['Pull B'].map(r=>r.id),['hammer-iso-high-row','cable-rear','gym80-pullover','db-curl']);
-  assert.deepEqual(base.goals,{wt:84,sm:38,bf:20,ab:0.9});assert.equal(base.end,'2026-12-31');
-  assert(base.pass.cond.every(x=>x.ok));assert(base.fail.cond.every(x=>!x.ok));assert(base.missing.cond.every(x=>!x.ok));assert.equal(base.pass.cond.length,2);
+  assert(base.noGoals);
   assert.deepEqual(Object.values(base.today).map(rows=>rows.reduce((n,r)=>n+r.sets,0)),[10,11,10,11,10,12]);
   assert.deepEqual(Object.values(base.revised).map(rows=>rows.reduce((n,r)=>n+r.sets,0)),[10,11,11,11,10,12]);
   for(const [day,id] of [['Legs A','combo-a-abduction'],['Push B','paramount-triceps'],['Pull B','cybex-arm-curl']]){
@@ -64,7 +63,8 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.equal(base.today['Legs B'].find(r=>r.id==='booty-hip-thrust').sets,2);assert.equal(base.today['Legs B'].find(r=>r.id==='lexco-masterpro-curl').sets,3);assert(!base.today['Legs B'].some(r=>r.id==='barbell-rdl'));
   assert.equal(await p.locator('#block-chip,#block-deload-note,.tr-deload').count(),0);
   assert.equal(await p.locator('#inbody-cards .plan-stat-card').first().locator('.plan-stat-bar').count(),0);
-  assert((await p.locator('#inbody-projection').textContent()).includes('84kg · 달성 판정에서 제외'));
+  assert.equal(await p.locator('#inbody-projection,.goal-chk').count(),0);
+  assert.match(await p.locator('#lean-plan').textContent(),/린 벌크 · 8주/);
   const beforePrep=await p.evaluate(()=>JSON.stringify(ExLog.data));
   assert(!await p.locator('.dp1 .wu-card').isVisible());await p.locator('#prep-toggle').click();
   assert(await p.locator('.dp1 .wu-card').isVisible());assert.equal(await p.locator('#prep-toggle').getAttribute('aria-expanded'),'true');
@@ -76,7 +76,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
    curl:EXERCISE_LIBRARY.find(e=>e.id==='lexco-masterpro-curl').execution,
    rdl:EXERCISE_LIBRARY.find(e=>e.id==='barbell-rdl').coaching.corrections
   }));
-  assert.deepEqual(support.cardio,{sessions:3,min:20,max:25});assert(support.upper.includes('0–3%'));assert(support.lower.includes('필수가 아니며'));
+  assert.deepEqual(support.cardio,{sessions:2,min:15,max:20});assert(support.upper.includes('0–3%'));assert(support.lower.includes('필수가 아니며'));
   assert(support.curl.watch.includes('종아리가 먼저'));assert(support.rdl.some(c=>c.fix.includes('그립 제한')));
   const rdlCompatibility=await p.evaluate(()=>{
    const name=id=>GymInventory.available.find(e=>e.id===id).name,old=name('barbell-rdl'),next=name('booty-hip-thrust');
@@ -143,13 +143,12 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.deepEqual([sequence.next,sequence.gap,sequence.manual,sequence.afterPull],['Pull A','Pull A','Legs B','Legs A']);
   assert.equal(sequence.weekly.sessions,1);assert.equal(sequence.weekly.total,3);assert.equal(sequence.weekly.matched,2);assert.equal(sequence.weekly.unplannedSets,1);assert.equal(sequence.weekly.unknown,1);
   assert(!/디로드|55%|최대 2세트/.test(sequence.suggestion));
-  assert(sequence.report.includes('60–75분/주'));assert(!sequence.report.includes('/150분'));
+  assert(sequence.report.includes('30–40분/주'));assert(!sequence.report.includes('/150분'));
 
-  // A non-Monday date is valid for a sequential plan; legacy bounds survive only as backup data.
-  await p.locator('.lbl-b').click();await p.locator('#training-config-form [name=start]').fill('2026-10-20');
-  await p.locator('#training-config-form button').click();await p.waitForFunction(()=>window.ReferenceHistory?.ready&&TRAINING_PLAN.start==='2026-10-20');
+  // Old settings remain transport-compatible but are no longer visible goals.
+  await p.locator('.lbl-b').click();assert.equal(await p.locator('#training-config-form').count(),0);
   const restored=await p.evaluate(async()=>{const values=await Backup._collect();SafeBackup.validate(JSON.stringify({app:'fit-tracker',version:2,data:values}));return JSON.parse(values.training_config_v1);});
-  assert.deepEqual(restored,{...seed.training_config_v1,start:'2026-10-20'});
+  assert.deepEqual(restored,seed.training_config_v1);
   for(const width of [320,390,768]){
    await p.setViewportSize({width,height:844});
    for(const tab of ['.lbl-w','.lbl-b']){await p.locator(tab).click();await p.clock.runFor(100);const overflow=await p.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).position!=='fixed').map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right})));assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,JSON.stringify({width,tab,overflow}));}
@@ -192,6 +191,6 @@ const server=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index
   assert.equal(await p.locator('#focus-exercise option').count(),4);
   assert.match(await p.locator('#routine-cycle-total').textContent(),/63본세트/);
   assert.deepEqual(errors,[]);
-  console.log('PASS: original goals, weight reference only, uncapped working sets, inert legacy deload, preserved records/slot overrides/snapshots, sequential PPL, snapshot-only weekly totals, date preferences and mobile layout');
+  console.log('PASS: retired fixed goals, body trends, uncapped working sets, inert legacy deload, preserved records/slot overrides/snapshots, sequential PPL, snapshot-only weekly totals, date preferences and mobile layout');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
