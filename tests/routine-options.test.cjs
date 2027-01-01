@@ -21,18 +21,27 @@ const server=http.createServer((q,r)=>{
   const active=()=>p.locator('.af-current .ex-nm').textContent();
   const choose=id=>click('#station-list [data-station="'+id+'"]');
   const noOverflow=async()=>assert(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(x=>x.scrollWidth<=x.clientWidth+1)));
+  // Imported volume decisions still determine dates before the first lean-bulk block.
+  await p.addInitScript(()=>{if(!localStorage.getItem('training_config_v1'))localStorage.setItem('training_config_v1',JSON.stringify({
+   start:'2026-10-12',end:'2026-12-31',weightMin:83.5,weightMax:84.5,volumeHistory:[{date:'2027-01-07',level:0}]
+  }));});
   await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForFunction(()=>window.ReferenceHistory?.ready);
   assert.deepEqual(await totals(),[10,11,11,11,10,12]);
-  await click('#volume-check');await noOverflow();await click('#volume-choices button:last-child');
-  assert(!(await p.locator('#volume-check').isVisible()));await reload();
+  await click('#volume-check');await noOverflow();assert.doesNotMatch(await p.locator('#volume-dialog').innerText(),/67세트|70세트/);
+  await p.locator('#volume-dialog .af-dialog-head button').click();await reload();
+  const legacy=level=>p.evaluate(async level=>{
+   TRAINING_PLAN.config.volumeHistory.push({date:_todayKey(),level});
+   await window.storage.set('training_config_v1',JSON.stringify(TRAINING_PLAN.config));
+   Object.assign(RECO_TARGET,TRAINING_PLAN.targets(_todayKey()));ExLog.refresh();
+  },level);
   assert.equal(await p.evaluate(()=>TRAINING_PLAN.volumeState(_todayKey()).next),'2027-01-14');
   await date('2027-01-14');
   await p.evaluate(()=>{ExLog.switchDay('Push A');WorkoutTools.capture('Push A');});
-  await click('#volume-check');await click('#volume-choices .af-primary');
+  await legacy(1);
   assert.deepEqual(await totals(),[11,11,11,12,10,12]);
   assert.equal(await p.evaluate(()=>AppFeatures.routine('Push A')[1].sets),3);
-  await date('2027-01-21');assert(!(await p.locator('#volume-check').isVisible()));
-  await date('2027-01-28');await click('#volume-check');await click('#volume-choices .af-primary');
+  await date('2027-01-21');assert.match(await p.locator('#volume-check').textContent(),/시작일 설정/);
+  await date('2027-01-28');await legacy(2);
   await reload();assert.deepEqual(await totals(),[11,11,12,12,10,14]);
   assert.equal(await p.evaluate(()=>RECO_TARGET['측면삼각']),8);
   assert.equal(await p.evaluate(()=>RECO_TARGET['후면사슬']),15);
@@ -70,7 +79,7 @@ const server=http.createServer((q,r)=>{
   assert.equal(await p.locator('#station-list button').count(),0);await click('#station-next');assert.match(await active(),/외전/);
   await click('#routine-overview > summary');await click('#routine-variation');await noOverflow();
   await click('#station-list button:first-child');assert.match(await active(),/스탠딩 힙 어브덕션/);
-  await click('#routine-overview > summary');await click('#volume-review');await click('#volume-choices button:last-child');
+  await click('#routine-overview > summary');await click('#volume-review');await p.locator('#volume-dialog .af-dialog-head button').click();await legacy(1);
   assert.deepEqual(await totals(),[11,11,11,12,10,12]);
   assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs A')[1].sets),4);
   assert.equal(await p.evaluate(()=>AppFeatures.routine('Legs B','2027-01-28')[0].sets),3);

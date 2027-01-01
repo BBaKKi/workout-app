@@ -15,6 +15,9 @@
   const min=p?.min?p.min+'회':'목표 하한',max=p?.max?p.max+'회':'목표 상한';
   if(type==='time')return {label:'시간 우선',text:'자세를 지킬 수 있는 시간부터 조금씩 늘려요.'};
   if(type==='distance')return {label:'거리 우선',text:'같은 무게로 자세가 유지되는 거리를 조금씩 늘려요.'};
+  if(p?.rir===3)return {label:'자세 우선',text:cue+' '+all+' 3–4회 여유를 남겨요. 첫 단계는 가벼운 무게와 일정한 자세가 우선이에요.'};
+  if(p?.holdLoad)return {label:'중량 유지',text:cue+' '+all+' '+p.leanReserve+'회 여유를 남겨요. 단계 전환 주에는 무게를 올리지 않아요.'};
+  if(p?.leanReserve)return {label:'반복 우선',text:cue+' '+all+' '+p.leanReserve+'회 여유를 남겨요. 여유가 충분했던 한 세트에만 1회 더 해요.'};
   if(type==='assist')return {label:'반복 후 보조↓',text:cue+' '+all+' '+max+' 후 2회 정도 여유가 남으면 보조 감소를 검토해요.'};
   if(focus==='load'&&type==='normal')return {label:'중량 우선',text:cue+' '+all+' '+min+' 후에도 2회 정도 여유가 남는 무게로 시작해요.'};
   const target=p?.max&&p.min===p.max?max+' 후에도 2회 정도 여유를 남겨요.':'3회 이상 여유가 있을 때만 '+max+'까지 1회 더 해요.';
@@ -62,6 +65,8 @@
   progression,
   threshold(p,type){
    if(!p||!['normal','assist'].includes(type))return '';
+   if(p.rir===3)return '첫 단계에서는 중량을 올리지 않아요. 3–4회 여유가 남지 않으면 부하를 낮춰요.';
+   if(p.holdLoad)return '단계를 바꾼 주에는 중량을 유지하고 '+p.leanReserve+'회 여유를 남겨요.';
    const action=type==='assist'?'보조를 한 칸 줄이고':'무게를 한 단계 올리고';
    return '같은 무게·범위로 '+p.sets+'세트 × '+p.max+'회를 14일 안에 두 번 연속 마쳤는지 확인해요. 마지막 세트 RPE가 매번 8 이하이고 통증이나 RPE 8 초과가 없으면, 회복 상태에 따라 '+action+' '+p.min+'회부터 여유를 확인해요.';
   },

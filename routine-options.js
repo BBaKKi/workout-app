@@ -3,8 +3,7 @@
  'use strict';
  const $=selector=>document.querySelector(selector);
  const label=name=>GymInventory.find(name)?.displayName||name;
- const volume=()=>TRAINING_PLAN.volumeState(ExLog.date);
- const stages=TRAINING_PLAN.volumeTotals;
+ const showVolume=()=>LeanBulk.open();
  const variations={
   'Push A':['paramount-triceps','cable-pushdown'],'Pull A':['arsenal-multi-row','cybex-eagle-nx-row'],'Legs A':['combo-a-abduction'],
   'Push B':['pec-deck-fly'],'Pull B':['gym80-pullover'],'Legs B':['cybex-prone-curl','lexco-masterpro-curl']
@@ -105,42 +104,6 @@
   b.querySelector('small').textContent=label(row.name)+' 대신 · '+row.sets+'세트';
   b.onclick=()=>showOptions(day,row);
  }
- function displayDate(d){return d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일');}
- function showVolume(){
-  const dialog=$('#volume-dialog'),actions=$('#volume-choices'),s=volume(),date=ExLog.date;
-  const today=date===_todayKey(),editable=today&&s.last<date;
-  const titles=['기본 구성','측면 어깨 보강','하체 후면 보강'];
-  $('#volume-status').textContent=titles[s.level]+' · 6회 합계 '+s.total+'세트';
-  dialog.querySelectorAll('li').forEach((li,i)=>li.classList.toggle('volume-on',i===s.level));
-  $('#volume-info').textContent=!today?'오늘 날짜에서 단계를 조절할 수 있어요.':
-   s.due?'피로가 남거나 통증이 있거나 같은 무게로 반복 수가 계속 줄었다면 현재 단계를 유지하세요.':
-   s.next?displayDate(s.next)+'부터 회복 상태를 확인하고 다음 단계로 갈 수 있어요.':'마지막 단계예요. 회복이 더 필요하면 세트를 줄여도 돼요.';
-  $('#volume-error').textContent='';actions.replaceChildren();
-  const add=(level,text,style='')=>actions.append(button(text,style,async()=>{
-   if(date!==_todayKey()||ExLog.date!==date||s.level!==volume().level){dialog.close();return;}
-   const cfg=TRAINING_PLAN.config;
-   const history=level===null?cfg.volumeHistory.slice(0,-1):[...(cfg.volumeHistory||[]),{date,level}];
-   if(!TRAINING_PLAN.validVolumeHistory(history))return;
-   actions.querySelectorAll('button').forEach(b=>b.disabled=true);
-   try{
-    await window.storage.set('training_config_v1',JSON.stringify({...cfg,volumeHistory:history}));
-   }catch(_){
-    $('#volume-error').textContent='저장하지 못했어요. 저장 상태를 확인해 주세요.';
-    actions.querySelectorAll('button').forEach(b=>b.disabled=false);return;
-   }
-   cfg.volumeHistory=history;
-   Object.assign(RECO_TARGET,TRAINING_PLAN.targets(_todayKey()));
-   dialog.close();ExLog.refresh();ExLog.injectTargets();
-   AppFeatures.announce(level===null?'오늘 선택을 취소했어요.':level===s.level?'일주일 뒤 다시 확인해요.':'새로 시작하는 운동부터 적용했어요.');
-  }));
-  if(editable&&s.due){
-   add(s.level+1,'회복 양호 · '+stages[s.level+1]+'세트로','af-primary');
-   add(s.level,'일주일 더 유지');
-  }
-  if(editable&&s.level>0)add(s.level-1,'이전 단계로 · '+stages[s.level-1]+'세트');
-  if(today&&TRAINING_PLAN.config.volumeHistory?.at(-1)?.date===date)add(null,'오늘 선택 취소');
-  dialog.showModal();
- }
  window.RoutineOptions={
   attach(add,recorded){
    let b=add.parentElement.querySelector('.station-open');
@@ -155,12 +118,7 @@
   },
   refresh(date){
    const active=date>=TRAINING_PLAN.reviewDate&&RecordModel.activeDate(ExLog.date);
-   const state=TRAINING_PLAN.volumeState(date);
-   const notice=$('#volume-check'),review=$('#volume-review');
-   notice.hidden=!active||!state.due||ExLog.date!==_todayKey();
-   if(!notice.hidden)notice.textContent='회복 확인 · '+state.total+' → '+stages[state.level+1]+'세트';
-   review.hidden=!active;
-   review.textContent='세트 단계 · '+state.total+'세트 기준'+(state.next?' · '+(state.due?'회복 확인':state.next.slice(5).replace('-','/')+'부터 확인'):'');
+   LeanBulk.workout(date,active);
    if(active)variationButton(AppFeatures.activeDay());else $('#routine-variation').hidden=true;
   },
   mount(){
@@ -179,12 +137,10 @@
    };
    makeDialog('station-options','기구 대안',
     '<p id="station-from"></p><p id="station-fit"></p><span id="station-date"></span><div id="station-list"></div><p id="station-note"></p><button type="button" id="station-next"></button>');
-   makeDialog('volume-dialog','세트 단계',
-    '<p id="volume-status"></p><ol><li><b>65세트</b> 6회 기본 구성으로 2주</li>'+
-    '<li><b>67세트</b> Push A·B 래터럴 레이즈 각 4세트로 2주</li>'+
-    '<li><b>70세트</b> Legs A 레그컬 4세트, Legs B 힙 쓰러스트와 백 익스텐션 각 3세트</li></ol>'+
-    '<p id="volume-info"></p><p>새로 시작하는 운동에 적용해요. 이미 시작한 운동과 직접 정한 세트 수는 유지돼요.</p>'+
-    '<div id="volume-choices"></div><p id="volume-error" role="alert"></p>');
+   makeDialog('volume-dialog','린 벌크 · 8주',
+    '<p id="volume-status"></p><ol></ol><p id="volume-info"></p><div id="volume-choices"></div><p id="volume-error" role="alert"></p>'+
+    '<p>새로 시작하는 운동에 적용해요. 기록을 시작한 날의 계획과 직접 편집한 세트 수는 유지돼요.</p>');
+   LeanBulk.mount();
   }
  };
 })();

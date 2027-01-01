@@ -83,9 +83,9 @@ test('November balance revision has 64 sets with hinge before knee flexion',()=>
   ['cybex-45-legpress',3,10,15],['booty-loaded-back-extension',2,10,15],['lexco-masterpro-curl',3,10,15],['booty-hip-thrust',2,10,15],['cable-crunch',1,10,15]
  ]);
  for(const day of ['Push A','Pull A','Legs A','Pull B'])assert.deepEqual(plain(c.rows(day,'2026-11-16')),plain(c.rows(day,'2026-11-17')));
- assert.deepEqual(plain(c.TRAINING_PLAN.goals),{wt:84,sm:38,bf:20,ab:0.9});
+ assert.equal(c.TRAINING_PLAN.goals,undefined);
  assert.equal(c.TRAINING_PLAN.end,'2026-12-31');
- assert.deepEqual(plain(c.TRAINING_PLAN.cardio),{sessions:3,min:20,max:25});
+ assert.deepEqual(plain(c.TRAINING_PLAN.cardio),{sessions:2,min:15,max:20});
 });
 test('December uses the Cybex curl and omits the home core exercise from gym volume',()=>{
  const c=fixture(),before='2026-12-02',after='2026-12-03';
@@ -441,4 +441,43 @@ test('Jan 1 uses overhead Paramount on A and cable pushdown on B without rewriti
  c.ExLog.plan[day]={add:[overhead]};
  assert.deepEqual(plain(c.rows(day,after).slice(-2).map(r=>r.name)),[down,overhead]);
  c.ExLog.plan[day]={add:[down]};assert.equal(c.rows(day,after).filter(r=>r.name===down).length,1);
+});
+test('opt-in 8-week cycle applies the same work sets to cards, templates and body-part targets',()=>{
+ const c=fixture(),p=c.TRAINING_PLAN,h=[{date:'2027-01-04',start:true,level:0}];
+ const totals=date=>plain(p.cycle.map(day=>c.rows(day,date).reduce((n,r)=>n+r.sets,0)));
+ p.config.leanHistory=h;
+ assert.equal(p.leanState('2027-01-03'),null);
+ assert.deepEqual(totals('2027-01-03'),[10,11,11,11,10,12]);
+ assert.deepEqual(totals('2027-01-04'),[7,7,8,9,7,10]);
+ assert.equal(p.leanState('2027-01-17').due,false);
+ assert.equal(p.leanState('2027-01-18').due,true);
+ assert.equal(p.leanState('2027-06-18').total,48);
+ for(const e of [{date:'2027-01-04',level:0},{date:'2027-01-17',level:1},{date:'2027-01-18',level:2},{date:'2027-02-29',level:1},{date:'2027-01-20',level:0,start:true}])assert(!p.validLeanHistory([...h,e]));
+ h.push({date:'2027-01-18',level:0});assert.equal(p.leanState('2027-01-24').next,'2027-01-25');
+ h.push({date:'2027-01-25',level:1},{date:'2027-02-08',level:2});
+ assert(p.validLeanHistory(h));assert.equal(p.leanState('2027-01-24').total,48);
+ assert.deepEqual(totals('2027-01-25'),[9,9,9,10,8,11]);
+ assert.deepEqual(totals('2027-02-08'),[10,11,11,11,10,12]);
+ for(const {date} of h){
+  const state=p.leanState(date);
+  assert.equal(Object.values(p.targets(date)).reduce((a,b)=>a+b,0),state.total);
+  for(const d of p.cycle)for(const r of c.rows(d,date)){
+   assert.equal(p.defaultsFor(d,date)[r.name].sets,r.sets);
+   assert.equal(p.prescription(r.name,d,date).sets,r.sets);
+   assert.equal(c.AppFeatures.prescription(r.name,d,date).rir,state.rir);
+  }
+ }
+ h.push({date:'2027-02-09',level:1});
+ assert.equal(p.leanState('2027-02-09').next,'2027-02-23');
+ assert.equal(p.leanState('2027-02-28').complete,false);
+ assert.equal(p.leanState('2027-03-01').complete,true);
+ assert(p.validLeanHistory([...h,{date:'2027-03-01',level:0,start:true}]));
+ assert(!p.validLeanHistory([{date:'2027-02-01',level:1}]));
+ const day='Push A',date=h[0].date,snapshot=plain(c.rows(day,date));
+ c.ExLog.activeData[date]={day,routineSnapshots:{[day]:{rows:snapshot}}};
+ const slot=snapshot[0].name;
+ c.ExLog.plan[day]={swap:{[slot]:c.name('smith-incline')},config:{[slot]:{sets:5,setsEdited:true}}};
+ assert.equal(c.rows(day,date)[0].sets,5);assert.equal(c.AppFeatures.routine(day,date)[0].sets,2);
+ delete c.ExLog.plan[day].config[slot];
+ assert.equal(c.rows(day,date)[0].sets,2);
 });

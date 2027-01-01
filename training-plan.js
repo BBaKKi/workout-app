@@ -1,4 +1,4 @@
-/* 순환 루틴·반복 범위·연말 목표. 기존 기록과 날짜별 계획은 변경하지 않습니다. */
+/* 순환 루틴·반복 범위·8주 린 벌크. 기존 기록과 날짜별 계획은 변경하지 않습니다. */
 (function(){
  const cycle=['Push A','Pull A','Legs A','Push B','Pull B','Legs B'];
  const equipmentDate='2026-10-18';
@@ -169,6 +169,58 @@
   return true;
  }
  if(!validVolumeHistory(config.volumeHistory))delete config.volumeHistory;
+ // A start is a dated opt-in. A review can hold, advance one step or go back.
+ // Calendar time alone never increases the training dose. Preserve old volumeHistory
+ // for dates before the first block, and resolve replacements by original slot.
+ const leanDate='2027-01-02';
+ const leanStages=[
+  {total:48,period:'1–2주',reserve:'3–4',rir:3},
+  {total:56,period:'3–4주',reserve:'2–3',rir:2},
+  {total:65,period:'5–8주',reserve:'약 2',rir:2}
+ ];
+ const reduced=[
+  [[2,2,2,1],[2,2,2,1],[2,2,2,2],[2,2,2,2,1],[2,2,2,1],[2,2,2,2,2]],
+  [[3,2,2,2],[3,2,2,2],[3,2,2,2],[2,2,2,2,2],[2,2,2,2],[2,3,2,2,2]]
+ ].map(phase=>Object.fromEntries(cycle.map((day,i)=>[day,
+   Object.fromEntries(items[day].map(([slot,n],j)=>[slot,phase[i][j]-n]))])));
+ function leanState(date,history=config.leanHistory){
+  if(!date||date<leanDate||!history?.length)return null;
+  let start,last,level,next,since;
+  for(const e of history){
+   if(e.date>date)break;
+   const held=!e.start&&level===e.level;
+   if(e.start)start=e.date;
+   if(!held)since=e.date;
+   last=e.date;level=e.level;
+   next=level===2?null:volumeDays(last,held?7:14);
+  }
+  if(!start)return null;
+  const days=Math.floor((Date.parse(date)-Date.parse(start))/86400000);
+  return {...leanStages[level],start,since,last,level,next,holdLoad:level===0||date<volumeDays(since,7),due:!!next&&date>=next,
+   week:Math.min(8,1+Math.floor(days/7)),days,complete:days>=56,end:volumeDays(start,55)};
+ }
+ function effort(date){
+  const s=leanState(date);
+  return s?{rir:s.rir,leanReserve:s.reserve,holdLoad:s.holdLoad}:{rir:2};
+ }
+ function validLeanHistory(history){
+  if(!Array.isArray(history))return false;
+  let last='',start,level,due;
+  for(const e of history){
+   const d=e?.date,n=e?.level;
+   if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d)||d<leanDate||d<=last||d>'9998-12-31'||
+      !Number.isFinite(Date.parse(d))||volumeDays(d,0)!==d||!Number.isInteger(n)||n<0||n>2||
+      (e.start!==undefined&&typeof e.start!=='boolean'))return false;
+   if(e.start){
+    if(n!==0||start&&d<volumeDays(start,56))return false;
+    start=d;
+   }else if(!start||Math.abs(n-level)>1||n>=level&&(level===2||d<due))return false;
+   due=volumeDays(d,!e.start&&n===level?7:14);
+   last=d;level=n;
+  }
+  return true;
+ }
+ if(!validLeanHistory(config.leanHistory))delete config.leanHistory;
  const stages={
   'Push A':{[station('standing-lateral-raise-machine')]:1},
   'Push B':{[station('db-lateral')]:1},
@@ -176,6 +228,8 @@
   'Legs B':{[station('booty-hip-thrust')]:2,[station('booty-loaded-back-extension')]:2}
  };
  function extraSet(day,original,name,date){
+  const lean=leanState(date);
+  if(lean)return reduced[lean.level]?.[day]?.[original]||0;
   const level=stages[day]?.[original];
   if(!level||volumeState(date).level<level)return 0;
   const a=window.GymInventory.find(original),b=window.GymInventory.find(name);
@@ -233,7 +287,7 @@
  function armExercises(day,rows){
   return (rows||items[day]||[]).map(r=>window.GymInventory.find(r.name||r[0])?.id).filter(id=>tricepsPrep[id]);
  }
- const P=window.TRAINING_PLAN={version:tricepsDate+'.allday.6',revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,goals:{wt:84,sm:38,bf:20,ab:0.90},mode:'current',items,defaults,focus,equipmentDate,cycle,
+ const P=window.TRAINING_PLAN={version:leanDate+'.lean.1',leanDate,leanStages,leanState,effort,validLeanHistory,revisionDate,repDate,reviewDate,repsFor,wasDefaultRange,config,mode:'current',items,defaults,focus,equipmentDate,cycle,
   volumeState,validVolumeHistory,extraSet,volumeTotals:levels,
   storageKey:'plan_v3',start:config.start,end:config.end,
   exercises:Object.fromEntries(cycle.map(d=>[d,items[d].map(x=>x[0])])),
@@ -260,10 +314,10 @@
   },
   defaultsFor(day,date,plan,legacyReps){
    const base=defaultsAt(date,plan,day,legacyReps)[day];
-   if(!base||legacyReps||!stages[day]||!volumeState(date).level)return base;
+   if(!base||legacyReps||(!leanState(date)&&(!stages[day]||!volumeState(date).level)))return base;
    return Object.fromEntries(Object.entries(base).map(([name,dose])=>[name,{...dose,sets:dose.sets+extraSet(day,name,name,date)}]));
   },
-  cardio:{sessions:3,min:20,max:25},
+  cardio:{sessions:2,min:15,max:20},
   preparation(day,rows){return /^Legs/.test(day)?[
    ['준비 세트','첫 하체 종목은 가벼운 중량부터 필요한 만큼 올립니다. 준비운동은 기록하지 않고, 실제 본세트부터 입력하세요.'],
    ['시티드 레그컬 · A와 B 공통','무릎 옆을 회전축에 맞추고 허벅지와 골반을 고정하세요. 발목은 편하게 두고 무릎을 펴는 동안 허벅지 뒤로 무게를 받으세요. 자리가 없으면 기구 대안에서 라잉을 선택할 수 있습니다.'],
@@ -283,7 +337,7 @@
   ]:day==='Pull B'?[
    ['덤벨 컬','손바닥을 앞으로 두고 위팔을 몸 옆에 고정합니다. 팔꿈치가 앞으로 밀리거나 몸통이 젖혀지면 중량을 낮추세요.']
   ]:[]);},
-  cardioHint(day){return (/^Legs/.test(day)?'하체 날은 웨이트 우선. 추가 유산소는 필수가 아니며 가벼운 걷기 정도로 마칩니다. ':'상체 운동 후 주 '+this.cardio.sessions+'회, 회당 '+this.cardio.min+'–'+this.cardio.max+'분부터 시작하세요. ')+
+  cardioHint(day){return (/^Legs/.test(day)?'하체 날은 웨이트 우선. 추가 유산소는 필수가 아니며 가벼운 걷기 정도로 마칩니다. ':'유산소가 가능하면 상체 운동 후 주 '+this.cardio.sessions+'회, 회당 '+this.cardio.min+'–'+this.cardio.max+'분부터 시작하세요. ')+
    '문장으로 대화 가능한 강도. 걷기는 경사 0–3%부터 조절하고, 종아리가 먼저 지치면 경사를 낮추거나 낮은 저항의 자전거로 바꾸세요.';},
   slotHistory,
   previousSlot(day,name,date){return slotHistory(day,name,date)[0]?.name;},
@@ -297,7 +351,7 @@
    const all=Object.values(rows).flat(), row=(rows[day]||[]).find(x=>canonical(x[0])===cn)||all.find(x=>canonical(x[0])===cn);
    if(!row)return null;
    const sets=row[1]+extraSet(day,row[0],row[0],date);
-   return {sets,min:row[2],max:row[3],baseSets:sets,rir:2};},
+   return {sets,min:row[2],max:row[3],baseSets:sets,...effort(date)};},
   targets(date){
    const v={};
    for(const [day,rows] of Object.entries(itemsAt(date)))for(const [name] of rows){const count=this.prescription(name,day,date)?.sets||0,key=window.GymInventory.find(name).vol.p;v[key]=(v[key]||0)+count;}

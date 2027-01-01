@@ -36,6 +36,7 @@
     }else if(key==='sync_dirty'){if(!Array.isArray(v))fail('전송 대기 날짜 배열 오류');v.forEach(date);}
     else if(key==='sync_del'){if(!Array.isArray(v))fail('삭제 대기 배열 오류');v.forEach(x=>{date(x.date);safeName(x.name);number(x.setNo,1,100000);});}
     else if(key==='training_config_v1'){if(!object(v))fail('계획 설정 오류');date(v.start);date(v.end);if(v.end<=v.start)fail('계획 기간 오류');number(v.weightMin,20,300);number(v.weightMax,20,300);if(v.weightMin>=v.weightMax)fail('목표 체중 범위 오류');
+     if(v.leanHistory!==undefined&&!TRAINING_PLAN.validLeanHistory(v.leanHistory))fail('린 벌크 단계 기록을 확인해 주세요.');
      if(v.volumeHistory!==undefined&&!TRAINING_PLAN.validVolumeHistory(v.volumeHistory))fail('세트 단계 변경 이력을 확인해 주세요.');
     }
     else if(key==='ex_equipment_v1'){if(!object(v))fail('기구 세팅 오류');Object.entries(v).forEach(([n,x])=>{safeName(n);if(!object(x))fail('기구 세팅 오류');for(const [k,s] of Object.entries(x))if(!['seat','backrest','grip','pulley','stance','note'].includes(k)||typeof s!=='string'||s.length>(k==='note'?240:80))fail('기구 세팅 값 오류');});}
@@ -68,10 +69,3 @@
  };
  Backup.KEYS.push('training_config_v1');
 })();
-
-// Goal dates are independent of the sequential workout cycle.
-document.addEventListener('DOMContentLoaded',()=>{
- const box=document.createElement('section');box.className='af-card';box.innerHTML='<div class="af-card-title">목표와 계획 기간</div><p>골격근량 '+TRAINING_PLAN.goals.sm+'kg · 체지방률 '+TRAINING_PLAN.goals.bf+'% · 체중 '+TRAINING_PLAN.goals.wt+'kg은 참고값</p><form id="training-config-form" class="af-fields"><label>시작일<input name="start" type="date" required></label><label>종료일<input name="end" type="date" required></label><button type="submit">계획 저장</button><p id="training-config-error" role="alert"></p></form>';
- document.querySelector('.tab-b .plan-wrap').appendChild(box);const form=box.querySelector('form');Object.entries(TRAINING_PLAN.config).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v;});
- form.addEventListener('submit',async e=>{e.preventDefault();const c={...TRAINING_PLAN.config,start:form.elements.start.value,end:form.elements.end.value};const msg=box.querySelector('#training-config-error');if(!/^\d{4}-\d{2}-\d{2}$/.test(c.start)||!/^\d{4}-\d{2}-\d{2}$/.test(c.end)||c.end<=c.start){msg.textContent='시작일과 그 이후의 종료일을 입력하세요.';return;}try{await ExLog.save();await window.storage.set('training_config_v1',JSON.stringify(c));location.reload();}catch(error){msg.textContent='저장하지 못했어요. 입력을 유지합니다.';}});
-});

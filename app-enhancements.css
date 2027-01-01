@@ -466,3 +466,52 @@ html {touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:1
  .tab-w .station-open {font-size:12px;padding:8px}
  .af-dialog.routine-dialog {padding:14px}
 }
+
+/* Eight-week cycle and three weekly averages. Keep the dates and units visible on phones. */
+#lean-plan,#lean-meals {scroll-margin-top:16px;word-break:keep-all;overflow-wrap:anywhere}
+.bulk-row {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.bulk-row strong {font-size:17px;letter-spacing:-.4px}
+.bulk-row button {color:var(--ui-accent);font-weight:650;background:var(--ui-soft);border-color:transparent}
+#lean-plan #ph-label {font-size:14px;line-height:1.5}
+#lean-plan #ph-days,#bulk-waist-info,#bulk-lifts {font-size:13px;line-height:1.65;color:var(--ui-muted);margin:6px 0 12px}
+#lean-plan .plan-phase-track {background:var(--ui-soft)}
+#lean-plan #ph-prog {background:var(--ui-accent)}
+#bulk-stages,#bulk-weeks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#bulk-stages>div {background:var(--ui-canvas);padding:10px 1px;border-radius:10px;text-align:center}
+#bulk-stages [aria-current=step] {background:var(--ui-soft);color:var(--ui-accent);box-shadow:inset 0 0 0 1.5px var(--ui-accent)}
+#bulk-stages b,#bulk-feedback>* {display:block}
+#bulk-stages b {font-size:16px;margin:3px 0}
+#bulk-stages small,#lean-meals small,#bulk-weeks span {font-size:12px;line-height:1.55}
+.bulk-more {border-top:1px solid var(--ui-border);margin-top:10px}
+.bulk-more summary {cursor:pointer;color:var(--ui-accent);font-weight:600}
+#lean-meals>.bulk-row {border-top:1px solid var(--ui-border);padding-top:14px;margin-top:6px;font-size:14px}
+#lean-meals label,#volume-choices label {display:block;min-width:0;font-size:13px;font-weight:650;line-height:1.6}
+#lean-meals small,#bulk-weeks span {display:block;color:var(--ui-muted);font-weight:400}
+#lean-meals input,#lean-meals select,#volume-choices input {
+ display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:46px;
+ margin:5px 0;font-size:16px;padding:8px 6px;background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-border);border-radius:9px
+}
+#volume-choices input {margin-bottom:0;padding-inline:10px}
+#bulk-weeks label,#bulk-weeks input {text-align:center;font-variant-numeric:tabular-nums}
+#bulk-lifts {margin:16px 0 8px}
+#bulk-lifts div {display:flex;justify-content:space-between;align-items:center;gap:2px 8px;flex-wrap:wrap;color:var(--ui-text);margin:4px 0}
+#bulk-feedback {padding:14px;margin-top:16px;background:var(--ui-soft);border-radius:10px;font-size:13px;line-height:1.6}
+#bulk-feedback b {font-size:14px;color:var(--ui-accent)}
+#bulk-feedback[data-flag=wait] {background:#fff6e5}
+#bulk-feedback[data-flag=wait] b {color:#834907}
+#bulk-feedback small:not(:empty) {margin-top:6px}
+#bulk-progression:empty {display:none}
+#bulk-progression {color:var(--ui-accent);font-weight:650}
+@media(max-width:380px){
+ #lean-plan,#lean-meals {padding-inline:12px}
+ #bulk-weeks small,#bulk-weeks span,#bulk-stages small {font-size:11px}
+ #bulk-weeks label,.bulk-row button {font-size:12px}
+ .bulk-row button {padding-inline:8px}
+}
+.bulk-portions {padding-left:18px;font-size:13px;line-height:1.65;margin:8px 0}
+.bulk-portions li {margin:6px 0;color:var(--ui-muted)}
+.bulk-portions b {color:var(--ui-text)}
+@media(max-width:520px) {
+ .tab-b .plan-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .tab-b .plan-nav-chip {white-space:nowrap}
+}

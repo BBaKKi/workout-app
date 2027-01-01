@@ -1,10 +1,3 @@
-const IB_GOALS={...TRAINING_PLAN.goals};
-const GOAL_MODEL={
-  fatOf:(wt,bf)=>wt*bf/100,lbmOf:(wt,bf)=>wt*(1-bf/100),
-  judge(wt,bf,sm){return {cond:[
-    {k:'체지방률 '+IB_GOALS.bf+'% 이하',ok:Number.isFinite(bf)&&bf<=IB_GOALS.bf,v:Number.isFinite(bf)?bf.toFixed(1)+'%':'—',m:'같은 조건에서 측정한 추세와 함께 확인'},
-    {k:'골격근량 '+IB_GOALS.sm+'kg 이상',ok:Number.isFinite(sm)&&sm>=IB_GOALS.sm,v:Number.isFinite(sm)?sm.toFixed(1)+'kg':'—',m:'수분 변동과 운동 수행을 함께 확인'}]};}
-};
 const Backup={
   KEYS:['retired_links_v7','exercise_favorites_v1','plan_v3','routine_profile','brand_coef','ex_load','deload_v1','inbody_dirty','sync_dirty','sync_del','sync_last_ok','plan_v2','inbody_log','plan_blood_v1','gs_script_url','ex_alias','block_v1','last_backup','ex_base','ex_memo','ex_rest','dl_grip_start'],
   PREFIXES:['wl_v2:'], // 운동 기록 월 키 (wl_v2:YYYY-MM) — 단일 키(wl_v2)는 내보내지 않음(이관 후 낡은 사본이라 백업 부풀림 방지)
@@ -92,30 +85,24 @@ const InBody={
   async _save(){await window.storage.set('inbody_log',JSON.stringify(this._log));},
   async render(){
     await this.load();
-    const log=this._log;const last=log[log.length-1];
+    const log=this._log.filter(e=>e.date<=_todayKey()).sort((a,b)=>a.date.localeCompare(b.date));const last=log.at(-1);
+    window.LeanBulk?.renderMeals();
     const box=document.getElementById('inbody-cards');
     const note=document.getElementById('plan-inbody-note');
     if(!box)return;
     if(!last){box.innerHTML='<div class="ib-no-data">아직 측정 기록이 없습니다.<br>아래 버튼으로 첫 인바디 수치를 입력하세요.</div>';if(note)note.textContent='';this.renderRecomp([]);return;}
 
-    const FIELDS=[
-      {key:'wt',lbl:'체중',unit:'kg',goal:IB_GOALS.wt,col:'#085041',dir:-1,wide:true,
-       sub:()=>IB_GOALS.wt+'kg은 참고값 · 체지방률과 골격근량으로 목표 확인'},
-      {key:'sm',lbl:'골격근량',unit:'kg',goal:IB_GOALS.sm,col:'#3B6D11',dir:1,
-       sub:v=>{const s=(window.RecordCache?.summary()?.firstInbody||log[0])?.sm??v;const d=(v-s).toFixed(1);const r=(IB_GOALS.sm-v).toFixed(1);return(d>=0?'+':'')+d+'kg 변화 · 잔여 +'+Math.max(0,r)+'kg';}},
-      {key:'bf',lbl:'체지방률',unit:'%',goal:IB_GOALS.bf,col:'#185FA5',dir:-1,
-       sub:v=>{const s=(window.RecordCache?.summary()?.firstInbody||log[0])?.bf??v;const d=(v-s).toFixed(1);const r=(v-IB_GOALS.bf).toFixed(1);return(d<0?d:'+'+d)+'%p 변화 · 잔여 −'+Math.max(0,r)+'%p';}}
-    ];
-
-    const pct=(f,v)=>{
-      if(f.key==='wt')return null;
-      if(f.dir===1?v>=f.goal:v<=f.goal)return 100;
-      const start=(window.RecordCache?.summary()?.firstInbody||log[0])?.[f.key]??v,goal=f.goal;
-      const total=Math.abs(goal-start);if(!total)return 0;
-      const done=f.dir===1?(v-start):(start-v);
-      return Math.min(100,Math.max(0,Math.round(done/total*100)));
+    const change=(k,unit)=>v=>{
+      const previous=log.slice(0,-1).reverse().find(e=>Number.isFinite(e[k]));
+      if(!previous)return '다음 측정부터 변화가 표시돼요.';
+      const delta=Math.round((v-previous[k])*10)/10;
+      return _esc(previous.date.slice(5).replace('-','/'))+' 대비 '+(delta>0?'+':'')+delta.toFixed(1)+unit;
     };
-
+    const FIELDS=[
+      {key:'wt',lbl:'체중',unit:'kg',col:'#085041',wide:true,sub:change('wt','kg')},
+      {key:'sm',lbl:'골격근량',unit:'kg',col:'#3B6D11',sub:change('sm','kg')},
+      {key:'bf',lbl:'체지방률',unit:'%',col:'#185FA5',sub:change('bf','%p')}
+    ];
     const spark=(key,col)=>{
       if(log.length<2)return'';
       const vals=log.slice(-8).map(e=>e[key]);
@@ -137,21 +124,16 @@ const InBody={
       // 복부지방률(ab)은 선택 입력이라 비어 있을 수 있다 — 그대로 toFixed를 부르면
       // forEach 전체가 죽어 체성분 카드가 한 장도 안 그려졌다. 값 없는 지표는 건너뛴다.
       if(v==null||v===''||(typeof v==='number'&&isNaN(v)))return;
-      const p=pct(f,v);
-      const vStr=f.key==='ab'?(+v).toFixed(2):v;
       html+='<div class="plan-stat-card"'+(f.wide?' style="grid-column:1/-1"':'')+'>'+
         '<div class="plan-stat-lbl">'+f.lbl+'</div>'+
-        '<div class="plan-stat-vals"><span class="plan-stat-cur">'+vStr+'</span><span class="plan-stat-unit">'+f.unit+'</span><span class="plan-stat-sep">→</span><span class="plan-stat-tgt">'+(f.key==='wt'?'참고 '+f.goal:f.goal)+(f.unit==='%'?'%':'')+(f.unit==='kg'?'kg':'')+'</span></div>'+
-        (f.key==='wt'?'':'<div class="plan-stat-bar"><div class="plan-stat-fill" style="width:'+p+'%;background:'+f.col+'"></div></div>')+
+        '<div class="plan-stat-vals"><span class="plan-stat-cur">'+_esc(String(v))+'</span><span class="plan-stat-unit">'+f.unit+'</span></div>'+
         '<div class="plan-stat-sub">'+f.sub(v)+'</div>'+
         spark(f.key,f.col)+
         '</div>';
     });
-    const J=GOAL_MODEL.judge(last.wt,last.bf,last.sm);
-    html='<div class="goal-chk">'+J.cond.map(c=>'<div class="gchk '+(c.ok?'ok':'no')+'"><span class="gk">'+c.k+'</span><span class="gv">'+c.v+'</span><span class="gm">'+c.m+'</span></div>').join('')+'</div><div class="ib-signal">최근 인바디의 단일 측정값입니다. 같은 조건의 체성분 추세, 아침 체중 7일 평균, 허리둘레와 운동 기록을 함께 확인하세요.</div>'+html;
     // 선택 지표(허리둘레·내장지방): 기록된 항목만 카드 표시. 스파크라인은 해당 값이 있는 측정만 사용
     const optSpark=(key,col)=>{
-      const vals=this._log.filter(e=>e[key]!=null).slice(-8).map(e=>e[key]);
+      const vals=log.filter(e=>e[key]!=null).slice(-8).map(e=>e[key]);
       if(vals.length<2)return'';
       const mn=Math.min(...vals),mx=Math.max(...vals),rng=mx-mn||.001;
       const W=200,H=28,pad=4,step=(W-pad*2)/(vals.length-1);
@@ -161,19 +143,18 @@ const InBody={
     };
     const OPT_FIELDS=[
       {key:'waist',lbl:'허리둘레',unit:'cm',col:'#8B5E3C',sub:()=> '같은 위치·조건의 추세 참고'},
-      {key:'ab',lbl:'복부지방률',unit:'',col:'#BA7517',sub:()=> '참고 목표 ≤ '+IB_GOALS.ab.toFixed(2)+' · 같은 조건에서 추세 확인'},
+      {key:'ab',lbl:'복부지방률',unit:'',col:'#BA7517',sub:()=> '같은 조건의 추세 참고'},
       {key:'vf',lbl:'내장지방레벨',unit:'',col:'#A03C3C',sub:()=> '같은 기기의 추세 참고'},
       {key:'pa',lbl:'위상각',unit:'°',col:'#6B4FA0',sub:()=> '측정 조건과 함께 기록'},
       {key:'bmr',lbl:'기초대사량',unit:'kcal',col:'#5B8A2A',sub:()=> '기기의 추정값 · 섭취 열량과 다름'}
     ];
     OPT_FIELDS.forEach(f=>{
-      const withVal=this._log.filter(e=>e[f.key]!=null);
+      const withVal=log.filter(e=>e[f.key]!=null);
       if(!withVal.length)return;
       const v=withVal[withVal.length-1][f.key];
       html+='<div class="plan-stat-card">'
         +'<div class="plan-stat-lbl">'+f.lbl+'</div>'
         +'<div class="plan-stat-vals"><span class="plan-stat-cur">'+v+'</span><span class="plan-stat-unit">'+f.unit+'</span>'
-        +(f.goal?'<span class="plan-stat-sep">→</span><span class="plan-stat-tgt">'+f.goal+f.unit+'</span>':'')
         +'</div>'
         +'<div class="plan-stat-sub">'+f.sub(v)+'</div>'
         +optSpark(f.key,f.col)
@@ -183,7 +164,6 @@ const InBody={
     box.innerHTML=html;
     if(note){const d=new Date(last.date+'T12:00:00');note.textContent='📅 최근 측정: '+d.toLocaleDateString('ko-KR',{year:'numeric',month:'short',day:'numeric'})+' · '+log.length+'회 누적';}
     this.renderRecomp(log);
-    this.renderProjection();
   },
   // Use an explicit recent window; cache retention must not redefine a lifetime trend.
   renderRecomp(log){
@@ -197,10 +177,6 @@ const InBody={
     let pair='';
     if(t.previous){const d=sign(t.fatDelta);pair='<p class="body-trend-pair">직전 '+_esc(t.previous.date)+' 대비 체지방량 '+d+'kg. '+(t.last.bf<t.previous.bf&&Math.abs(t.fatDelta)<0.1?'체지방률은 낮아졌지만 계산한 지방량 변화는 0.1kg 미만입니다.':'체지방률과 체중을 함께 계산한 값입니다.')+'</p>';}
     el.innerHTML='<section class="ib-recomp"><div class="rc-hd">최근 측정 비교 · '+t.span+'일 / '+t.count+'회</div><p class="trend-note">'+_esc(t.first.date)+' → '+_esc(t.last.date)+' · 마지막 측정 기준 최근 28일 안의 기록</p><dl class="body-trend-rows">'+rows+'</dl>'+pair+'<p class="rc-note">체지방량 = 체중 × 체지방률 ÷ 100. 수분·식사·운동 시점에 따라 수치가 달라집니다. 골격근량 변화만으로 실제 근육 증감이나 식사 부족을 단정하지 않습니다.'+(t.count<3||t.span<14?' 관찰 기간이 짧아 같은 조건의 측정이 더 필요합니다.':'')+(t.age>14?' 마지막 측정은 '+t.age+'일 전입니다. 현재 상태를 확인하려면 새 측정이 필요합니다.':'')+'</p></section>';
-  },
-  renderProjection(){
-    const box=document.getElementById('inbody-projection');if(!box)return;
-    box.innerHTML='<div class="prj-card"><div class="prj-hd">'+TRAINING_PLAN.end+' 목표</div><div class="prj-row"><b>체성분</b><span>골격근량 '+IB_GOALS.sm+'kg 이상 · 체지방률 '+IB_GOALS.bf+'% 이하</span></div><div class="prj-row"><b>체중 참고</b><span>'+IB_GOALS.wt+'kg · 달성 판정에서 제외</span></div><div class="prj-note">설정한 목표이며 도달을 보장하는 예측은 아닙니다. 체지방률이 더 낮거나 골격근량이 더 높아져도 목표 달성으로 표시합니다.</div></div>';
   },
   openModal(){
     const today=_todayKey();
